@@ -90,18 +90,20 @@ export const STORAGE_KEY = "wms_consumables_handover_v1";
 
 export const MANUFACTURERS = [
 	"전체",
+	"YSI",
+	"기술과환경",
 	"HSKorea",
 	"백년기술",
 	"시마즈",
-	"YSI",
-	"기술과환경",
-	"새론이엔아이",
-	"KNR",
+	"BL프로세스",
 	"EasyChem",
+	"iTOX",
+	"KNR",
+	"제이엠이엔비",
+	"새론이엔아이",
 	"티아이시스템",
 	"스펙스",
-	"제이엠이엔비",
-	"BL프로세스",
+	"윌로펌프",
 ] as const;
 
 export const PART_GROUPS = [
@@ -137,6 +139,9 @@ export const MANUFACTURER_BADGE: Record<string, string> = {
 		"bg-[#38bdf8]/15 text-[#0284c7] dark:text-[#38bdf8] border-[#38bdf8]/30",
 	BL프로세스:
 		"bg-[#2563eb]/15 text-[#2563eb] dark:text-[#60a5fa] border-[#2563eb]/30",
+	iTOX: "bg-[#f59e0b]/15 text-[#f59e0b] dark:text-[#fbbf24] border-[#f59e0b]/30",
+	윌로펌프:
+		"bg-[#10b981]/15 text-[#059669] dark:text-[#34d399] border-[#10b981]/30",
 };
 
 export const GROUP_BADGE: Record<string, string> = {
@@ -323,6 +328,10 @@ const MATERIAL_KEYWORDS = [
 	"질소가스",
 	"초순수",
 	"증류수",
+	"toxtip",
+	"service kits",
+	"vibriofisheri",
+	"kit for easychem",
 ];
 
 /** 품목의 예산과목(시설장비유지비 / 재료비) 결정 — 사용자 지정값 우선, 미지정 시 품명·규격 키워드로 자동 분류 */

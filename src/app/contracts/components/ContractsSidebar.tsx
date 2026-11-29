@@ -356,8 +356,8 @@ export default function ContractsSidebar({
 								},
 								{ id: "priced", label: "단가 보유 품목만" },
 								{
-									id: "unpricedSelected",
-									label: `선정 중 미단가 (${kpi.unpricedSelectedCount})`,
+									id: "unpriced",
+									label: `단가없음 (${kpi.unpricedSelectedCount})`,
 								},
 							] as const
 						).map((opt) => {
@@ -369,7 +369,7 @@ export default function ContractsSidebar({
 									onClick={() => onChangeScopeFilter(opt.id)}
 									className={`w-full flex items-center justify-between px-3 min-h-10 rounded-xl text-left text-xs font-semibold transition-all break-keep ${
 										active
-											? opt.id === "unpricedSelected"
+											? opt.id === "unpriced"
 												? "bg-[#f43f5e]/15 text-[#f43f5e] dark:text-[#f87171]"
 												: "bg-[#10b981]/15 text-[#059669] dark:text-[#34d399]"
 											: "text-[#64748b] dark:text-[#a1a1aa] hover:text-[#0f172a] dark:hover:text-white hover:bg-[#f1f5f9] dark:hover:bg-[#16161c]"
@@ -471,7 +471,7 @@ export default function ContractsSidebar({
 							onSelectMfg("전체");
 							onSelectGroup("전체");
 							onSelectModel("전체");
-							onChangeScopeFilter("unpricedSelected");
+							onChangeScopeFilter("unpriced");
 							setActiveTab("procurement");
 						}}
 						className="w-full inline-flex min-h-10 items-center justify-center gap-1 rounded-lg bg-[#f43f5e]/15 text-[11px] font-bold text-[#f43f5e] dark:text-[#f87171] hover:bg-[#f43f5e]/25"

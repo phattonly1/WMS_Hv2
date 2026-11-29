@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, Database, List, Save, Table2 } from "lucide-react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
@@ -15,6 +15,7 @@ import { StationSummaryTab } from "./components/StationSummaryTab";
 type TabType = "manager" | "summary";
 
 export default function StationEditorPage() {
+	const router = useRouter();
 	const { stations, isLoading, refresh } = useStations();
 	const [activeTab, setActiveTab] = useState<TabType>("manager");
 	const [selectedStation, setSelectedStation] = useState<Station | null>(null);
@@ -159,13 +160,29 @@ export default function StationEditorPage() {
 		);
 	}
 
+	const handleBackToMap = () => {
+		if (
+			isDirty &&
+			!confirm("저장하지 않은 변경 사항이 있습니다. 지도로 돌아갈까요?")
+		) {
+			return;
+		}
+		// 지도에서 진입한 경우 새 히스토리를 쌓지 않고 기존 /map 엔트리로 복귀 (이후 뒤로가기 시 /dashboard 직행)
+		if (typeof window !== "undefined" && window.history.length > 1) {
+			router.back();
+		} else {
+			router.replace("/map");
+		}
+	};
+
 	return (
 		<div className="flex flex-col min-h-screen h-screen bg-[#f8fafc] dark:bg-[#09090b] text-[#0f172a] dark:text-[#f4f4f5] [word-break:keep-all] overflow-hidden transition-colors">
 			{/* M3 표준 상단 헤더 */}
 			<header className="h-14 border-b border-[#d7dfe9] dark:border-[#2a2a32] bg-white dark:bg-[#111115] px-2.5 sm:px-4 flex items-center justify-between gap-2 shrink-0 z-30 transition-colors">
 				<div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-					<Link
-						href="/map"
+					<button
+						type="button"
+						onClick={handleBackToMap}
 						className="w-8 h-8 rounded-lg bg-[#f1f5f9] dark:bg-[#16161c] border border-[#d7dfe9] dark:border-[#2a2a32] text-[#64748b] dark:text-[#a1a1aa] hover:text-[#0f172a] dark:hover:text-white hover:bg-[#d7dfe9] dark:hover:bg-[#2a2a32] flex items-center justify-center transition-all shadow-xs shrink-0"
 						title="지도로 돌아가기"
 						aria-label="지도로 돌아가기"
@@ -183,7 +200,7 @@ export default function StationEditorPage() {
 								d="M15 19l-7-7 7-7"
 							/>
 						</svg>
-					</Link>
+					</button>
 
 					{activeTab === "summary" ? (
 						<h1 className="font-bold text-sm sm:text-base text-[#0f172a] dark:text-white tracking-tight truncate">

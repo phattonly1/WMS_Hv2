@@ -661,7 +661,7 @@ export const PoiMarker = React.memo(function PoiMarker({
 						textShadow:
 							"-1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff, 0 0 5px rgba(255,255,255,0.9), 0 2px 4px rgba(0,0,0,0.25)",
 					}}
-					className="absolute left-3.5 px-1 py-0.2 text-[10px] font-black text-rose-900 whitespace-nowrap pointer-events-none select-none"
+					className="absolute left-3.5 px-1 py-0.5 text-[10px] font-black text-rose-900 whitespace-nowrap select-none"
 				>
 					{station.name}
 				</span>

@@ -11,7 +11,6 @@ import {
 	Monitor,
 	PackageCheck,
 	Scale,
-	Search,
 	Upload,
 	Wallet,
 } from "lucide-react";
@@ -33,8 +32,6 @@ import {
 	createDefaultPlanState,
 	formatWon,
 	type HandoverPlanState,
-	MANUFACTURERS,
-	PART_GROUPS,
 	type PlanLineEntry,
 	parseBaseQty,
 	resolveUnitPrice,
@@ -49,8 +46,72 @@ export default function ContractsPage() {
 	const [isMobileBlocked, setIsMobileBlocked] = useState<boolean>(false);
 	const [scrollProgress, setScrollProgress] = useState<number>(0);
 
-	const [activeTab, setActiveTab] = useState<ActiveTab>("briefing");
+	const [activeTab, setActiveTabState] = useState<ActiveTab>("briefing");
+	const activeTabRef = useRef<ActiveTab>("briefing");
 	const [plan, setPlan] = useState<HandoverPlanState | null>(null);
+
+	// 탭 전환 시 브라우저 히스토리에 기록 (브라우저·마우스 뒤로가기 시 이전 탭으로 복귀)
+	const setActiveTab = useCallback((nextTab: ActiveTab) => {
+		if (activeTabRef.current === nextTab) return;
+		activeTabRef.current = nextTab;
+		setActiveTabState(nextTab);
+		if (typeof window !== "undefined") {
+			const url = new URL(window.location.href);
+			if (nextTab === "briefing") {
+				url.searchParams.delete("tab");
+			} else {
+				url.searchParams.set("tab", nextTab);
+			}
+			window.history.pushState({ contractsTab: nextTab }, "", url.toString());
+		}
+	}, []);
+
+	useEffect(() => {
+		const params = new URLSearchParams(window.location.search);
+		const initialTab = params.get("tab");
+		if (
+			initialTab === "briefing" ||
+			initialTab === "procurement" ||
+			initialTab === "bom"
+		) {
+			activeTabRef.current = initialTab;
+			setActiveTabState(initialTab);
+			window.history.replaceState(
+				{ contractsTab: initialTab },
+				"",
+				window.location.href,
+			);
+		} else {
+			activeTabRef.current = "briefing";
+			window.history.replaceState(
+				{ contractsTab: "briefing" },
+				"",
+				window.location.href,
+			);
+		}
+
+		const handlePopState = (ev: PopStateEvent) => {
+			const stateTab = (ev.state as { contractsTab?: ActiveTab } | null)
+				?.contractsTab;
+			if (
+				stateTab === "briefing" ||
+				stateTab === "procurement" ||
+				stateTab === "bom"
+			) {
+				activeTabRef.current = stateTab;
+				setActiveTabState(stateTab);
+				return;
+			}
+			const qTab = new URLSearchParams(window.location.search).get("tab");
+			const fallbackTab: ActiveTab =
+				qTab === "procurement" || qTab === "bom" ? qTab : "briefing";
+			activeTabRef.current = fallbackTab;
+			setActiveTabState(fallbackTab);
+		};
+
+		window.addEventListener("popstate", handlePopState);
+		return () => window.removeEventListener("popstate", handlePopState);
+	}, []);
 
 	// 구매·예산 산출 탭 필터 상태
 	const [selectedMfg, setSelectedMfg] = useState<string>("전체");
@@ -323,19 +384,27 @@ export default function ContractsPage() {
 		).length;
 
 		let selectedCount = 0;
-		let unpricedSelectedCount = 0;
+		let unpricedCount = 0;
 		let supplyTotal = 0;
 
 		if (plan) {
 			for (const item of items) {
 				const entry = plan.entries[item.id];
+				const { price } = resolveUnitPrice(item, entry);
+				const bid =
+					entry?.bidPrice !== undefined
+						? entry.bidPrice
+						: (item.bidPrice ?? null);
+				const effectivePrice = bid !== null ? bid : price;
+
+				if (effectivePrice === null) {
+					unpricedCount++;
+				}
 				if (!entry?.selected) continue;
 				selectedCount++;
-				const { price } = resolveUnitPrice(item, entry);
-				if (price === null) {
-					unpricedSelectedCount++;
-				} else {
-					supplyTotal += price * (entry.qty ?? parseBaseQty(item.baseQty));
+				if (effectivePrice !== null) {
+					supplyTotal +=
+						effectivePrice * (entry.qty ?? parseBaseQty(item.baseQty));
 				}
 			}
 		}
@@ -344,7 +413,7 @@ export default function ContractsPage() {
 			priced26Total,
 			pricedAnyTotal,
 			selectedCount,
-			unpricedSelectedCount,
+			unpricedCount,
 			supplyTotal,
 			vatIncludedTotal: Math.round(supplyTotal * 1.1),
 		};
@@ -356,28 +425,34 @@ export default function ContractsPage() {
 			setSelectedMfg(mfg);
 			setSelectedGroup("전체");
 			setSelectedModel("전체");
-			setScopeFilter(onlyUnpriced ? "unpricedSelected" : "all");
+			setScopeFilter(onlyUnpriced ? "unpriced" : "all");
 			setQuery("");
 			setActiveTab("procurement");
 		},
-		[],
+		[setActiveTab],
 	);
 
-	const handleJumpToBomPart = useCallback((model: string, partCode: string) => {
-		const normalizedModel = model === "HATA-4000A" ? "HATA-4000" : model;
-		setActiveBomModel(normalizedModel);
-		setHighlightPartCode(partCode);
-		setActiveTab("bom");
-	}, []);
+	const handleJumpToBomPart = useCallback(
+		(model: string, partCode: string) => {
+			const normalizedModel = model === "HATA-4000A" ? "HATA-4000" : model;
+			setActiveBomModel(normalizedModel);
+			setHighlightPartCode(partCode);
+			setActiveTab("bom");
+		},
+		[setActiveTab],
+	);
 
-	const handleJumpToProcurementPart = useCallback((partCode: string) => {
-		setSelectedMfg("HSKorea");
-		setSelectedGroup("전체");
-		setSelectedModel("전체");
-		setScopeFilter("all");
-		setQuery(partCode);
-		setActiveTab("procurement");
-	}, []);
+	const handleJumpToProcurementPart = useCallback(
+		(partCode: string) => {
+			setSelectedMfg("HSKorea");
+			setSelectedGroup("전체");
+			setSelectedModel("전체");
+			setScopeFilter("all");
+			setQuery(partCode);
+			setActiveTab("procurement");
+		},
+		[setActiveTab],
+	);
 
 	// 모바일 또는 1024px 미만 환경 접근 시 런처 스타일 PC 전용 차단 안내 노출
 	if (isMobileBlocked) {
@@ -427,22 +502,34 @@ export default function ContractsPage() {
 			/>
 
 			{/* /items, /docs 정식 규격 상단 고정 내비게이션 헤더 (h-14 + 블러 + 2px 진행률 게이지) */}
-			<header className="sticky top-0 h-14 px-4 lg:px-6 border-b border-[#e2e8f0] dark:border-[#222228] bg-white/80 dark:bg-[#111115]/80 backdrop-blur-md flex items-center justify-between gap-2 shrink-0 z-30 transition-colors overflow-x-hidden">
+			<header className="sticky top-0 h-14 px-4 lg:px-6 border-b border-[#e2e8f0] dark:border-[#222228] bg-white dark:bg-[#111115] flex items-center justify-between gap-2 shrink-0 z-30 transition-colors overflow-x-hidden">
 				<div
 					className="absolute bottom-0 left-0 h-0.5 bg-[#2563eb] dark:bg-[#60a5fa] transition-all duration-150 ease-out pointer-events-none"
 					style={{ width: `${scrollProgress}%` }}
 				/>
 
-				{/* 좌측: 대시보드 복귀 아이콘 버튼 + 페이지 아이콘 배지 + 타이틀 */}
+				{/* 좌측: 뒤로가기(하위 탭→브리핑, 브리핑→대시보드) + 페이지 아이콘 배지 + 타이틀 */}
 				<div className="flex items-center gap-2.5 min-w-0 shrink-0">
-					<Link
-						href="/dashboard"
-						className="w-8 h-8 rounded-lg bg-[#f1f5f9] dark:bg-[#16161c] hover:bg-[#e2e8f0] dark:hover:bg-[#222228] border border-[#e2e8f0] dark:border-[#222228] flex items-center justify-center text-[#64748b] dark:text-[#a1a1aa] hover:text-[#0f172a] dark:hover:text-white transition-all active:scale-95 shrink-0"
-						aria-label="대시보드로 돌아가기"
-						title="대시보드로 돌아가기"
-					>
-						<ArrowLeft size={16} />
-					</Link>
+					{activeTab !== "briefing" ? (
+						<button
+							type="button"
+							onClick={() => setActiveTab("briefing")}
+							className="w-8 h-8 rounded-lg bg-[#f1f5f9] dark:bg-[#16161c] hover:bg-[#e2e8f0] dark:hover:bg-[#222228] border border-[#e2e8f0] dark:border-[#222228] flex items-center justify-center text-[#64748b] dark:text-[#a1a1aa] hover:text-[#0f172a] dark:hover:text-white transition-all active:scale-95 shrink-0"
+							aria-label="계약 기준 · 브리핑으로 돌아가기"
+							title="계약 기준 · 브리핑으로 돌아가기"
+						>
+							<ArrowLeft size={16} />
+						</button>
+					) : (
+						<Link
+							href="/dashboard"
+							className="w-8 h-8 rounded-lg bg-[#f1f5f9] dark:bg-[#16161c] hover:bg-[#e2e8f0] dark:hover:bg-[#222228] border border-[#e2e8f0] dark:border-[#222228] flex items-center justify-center text-[#64748b] dark:text-[#a1a1aa] hover:text-[#0f172a] dark:hover:text-white transition-all active:scale-95 shrink-0"
+							aria-label="대시보드로 돌아가기"
+							title="대시보드로 돌아가기"
+						>
+							<ArrowLeft size={16} />
+						</Link>
+					)}
 					<div className="flex items-center gap-2 min-w-0">
 						<div className="w-8 h-8 rounded-lg bg-[#2563eb]/10 border border-[#2563eb]/20 text-[#2563eb] dark:text-[#60a5fa] flex items-center justify-center shrink-0">
 							<ClipboardList size={15} strokeWidth={2.4} />
@@ -547,7 +634,7 @@ export default function ContractsPage() {
 						<section className="grid grid-cols-4 gap-3">
 							<div className="rounded-2xl border border-[#e2e8f0] dark:border-[#222228] bg-white dark:bg-[#111115] p-3.5 shadow-sm">
 								<div className="flex items-center justify-between text-[11px] font-semibold text-[#64748b] dark:text-[#a1a1aa]">
-									<span>발주 선정 품목</span>
+									<span>선택된 품목</span>
 									<PackageCheck
 										size={14}
 										className="text-[#2563eb] dark:text-[#60a5fa]"
@@ -594,21 +681,17 @@ export default function ContractsPage() {
 									setSelectedMfg("전체");
 									setSelectedGroup("전체");
 									setSelectedModel("전체");
-									setScopeFilter(
-										kpi.unpricedSelectedCount > 0
-											? "unpricedSelected"
-											: "priced",
-									);
+									setScopeFilter(kpi.unpricedCount > 0 ? "unpriced" : "priced");
 									setActiveTab("procurement");
 								}}
 								className="rounded-2xl border border-[#e2e8f0] dark:border-[#222228] bg-white dark:bg-[#111115] p-3.5 text-left shadow-sm transition-colors hover:border-[#2563eb]/50"
 							>
 								<div className="flex items-center justify-between text-[11px] font-semibold text-[#64748b] dark:text-[#a1a1aa]">
-									<span>선정분 미단가 점검</span>
+									<span>단가없음 품목</span>
 									<AlertTriangle
 										size={14}
 										className={
-											kpi.unpricedSelectedCount > 0
+											kpi.unpricedCount > 0
 												? "text-[#f43f5e]"
 												: "text-[#10b981]"
 										}
@@ -616,14 +699,14 @@ export default function ContractsPage() {
 								</div>
 								<p
 									className={`mt-1.5 tabular-nums text-lg font-bold ${
-										kpi.unpricedSelectedCount > 0
+										kpi.unpricedCount > 0
 											? "text-[#f43f5e] dark:text-[#f87171]"
 											: "text-[#059669] dark:text-[#34d399]"
 									}`}
 								>
-									{kpi.unpricedSelectedCount}
+									{kpi.unpricedCount}
 									<span className="ml-1 text-xs font-normal text-[#64748b] dark:text-[#a1a1aa]">
-										건 {kpi.unpricedSelectedCount > 0 ? "(확인 →)" : "(완료)"}
+										건 {kpi.unpricedCount > 0 ? "(확인 →)" : "(완료)"}
 									</span>
 								</p>
 							</button>
@@ -683,87 +766,7 @@ export default function ContractsPage() {
 				</main>
 			</div>
 
-			{/* 하단 플로팅 검색·필터 바텀바 (구매·예산 산출 / 장비 도해 탭 전용) */}
-			{activeTab === "procurement" && (
-				<div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[min(960px,calc(100%-2rem))] rounded-2xl border border-[#cbd5e1] dark:border-[#27272a] bg-white/90 dark:bg-[#111115]/90 backdrop-blur-md px-3.5 py-2.5 shadow-lg flex items-center justify-between gap-2.5">
-					<div className="flex items-center gap-2 flex-1 min-w-0">
-						<div className="relative flex-1 max-w-60">
-							<Search
-								size={13}
-								className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#94a3b8]"
-							/>
-							<input
-								type="text"
-								value={query}
-								onChange={(e) => setQuery(e.target.value)}
-								placeholder="품명·코드·규격 검색..."
-								className="h-8 w-full rounded-lg border border-[#e2e8f0] dark:border-[#222228] bg-[#f8fafc] dark:bg-[#09090b] pl-8 pr-2.5 text-xs text-[#0f172a] dark:text-white placeholder:text-[#94a3b8] dark:placeholder:text-[#71717a] focus:border-[#2563eb] focus:outline-none"
-							/>
-						</div>
-
-						<select
-							aria-label="제조사 필터"
-							value={selectedMfg}
-							onChange={(e) => setSelectedMfg(e.target.value)}
-							className="h-8 rounded-lg border border-[#e2e8f0] dark:border-[#222228] bg-[#f8fafc] dark:bg-[#09090b] px-2 text-xs font-semibold text-[#0f172a] dark:text-white focus:border-[#2563eb] focus:outline-none"
-						>
-							{MANUFACTURERS.map((m) => (
-								<option key={m} value={m}>
-									{m === "전체" ? "제조사: 전체" : m}
-								</option>
-							))}
-						</select>
-
-						<select
-							aria-label="부품 구분 필터"
-							value={selectedGroup}
-							onChange={(e) => setSelectedGroup(e.target.value)}
-							className="h-8 rounded-lg border border-[#e2e8f0] dark:border-[#222228] bg-[#f8fafc] dark:bg-[#09090b] px-2 text-xs font-semibold text-[#0f172a] dark:text-white focus:border-[#2563eb] focus:outline-none"
-						>
-							{PART_GROUPS.map((g) => (
-								<option key={g} value={g}>
-									{g === "전체" ? "구분: 전체" : g}
-								</option>
-							))}
-						</select>
-
-						<div className="flex items-center gap-0.5 rounded-lg bg-[#f1f5f9] dark:bg-[#09090b] p-0.5 border border-[#e2e8f0] dark:border-[#222228]">
-							{(
-								[
-									["all", "전체"],
-									["selected", "선정"],
-									["unpricedSelected", "미단가"],
-								] as const
-							).map(([val, label]) => (
-								<button
-									key={val}
-									type="button"
-									onClick={() => setScopeFilter(val)}
-									className={`rounded-md px-2 py-1 text-[11px] font-bold transition-colors whitespace-nowrap ${
-										scopeFilter === val
-											? "bg-white dark:bg-[#16161c] text-[#2563eb] dark:text-[#60a5fa] shadow-xs"
-											: "text-[#64748b] dark:text-[#a1a1aa] hover:text-[#0f172a] dark:hover:text-white"
-									}`}
-								>
-									{label}
-								</button>
-							))}
-						</div>
-					</div>
-
-					<div className="shrink-0 flex items-center gap-2 border-l border-[#e2e8f0] dark:border-[#222228] pl-3 text-xs tabular-nums">
-						<span className="font-semibold text-[#64748b] dark:text-[#a1a1aa]">
-							선정 {kpi.selectedCount}건
-						</span>
-						<span className="font-extrabold text-[#2563eb] dark:text-[#60a5fa]">
-							{kpi.vatIncludedTotal === 0
-								? "0원"
-								: formatWon(kpi.vatIncludedTotal)}
-						</span>
-					</div>
-				</div>
-			)}
-
+			{/* 하단 플로팅 기기 전환 바 (장비 도해 탭 전용) */}
 			{activeTab === "bom" && Object.keys(bomData).length > 0 && (
 				<div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 rounded-2xl border border-[#cbd5e1] dark:border-[#27272a] bg-white/90 dark:bg-[#111115]/90 backdrop-blur-md px-3.5 py-2 shadow-lg flex items-center gap-1.5">
 					<span className="text-[11px] font-bold text-[#64748b] dark:text-[#a1a1aa] mr-1 whitespace-nowrap">

@@ -144,6 +144,8 @@ export default function MapPage() {
 		setIsSidebarOpen,
 		selectedStation,
 		setSelectedStation,
+		activePoiStation,
+		setActivePoiStation,
 		isAdminMenuOpen,
 		setIsAdminMenuOpen,
 		filters,
@@ -208,6 +210,7 @@ export default function MapPage() {
 				<div className="absolute top-[calc(env(safe-area-inset-top)+10px)] left-3.5 z-[1100] pointer-events-auto">
 					<Link
 						href="/dashboard"
+						replace
 						aria-label="대시보드로 돌아가기"
 						prefetch={false}
 						className="w-10 h-10 rounded-2xl bg-white/70 dark:bg-[#111115]/85 backdrop-blur-xl text-slate-800 dark:text-slate-100 shadow-[0_4px_20px_rgba(0,0,0,0.08)] border border-black/[0.08] dark:border-white/10 flex items-center justify-center hover:bg-white dark:hover:bg-[#111115] active:scale-95 transition-all"
@@ -216,6 +219,63 @@ export default function MapPage() {
 					</Link>
 				</div>
 			)}
+
+			{/* ============================================================ */}
+			{/* 1-0. 활성 관심지점 기준 측정소 안내 및 해제 칩               */}
+			{/* ============================================================ */}
+			{!isEditMode &&
+				!isUiHidden &&
+				filters.poi !== false &&
+				activePoiStation &&
+				(() => {
+					const cleanAnchorName = activePoiStation.name
+						.replace(/소규모|국가망|측정소/g, "")
+						.trim();
+					const hasRelatedPois = stations.some(
+						(s) =>
+							s.type === "poi" &&
+							((s.related_station_id &&
+								s.related_station_id === activePoiStation.id) ||
+								(cleanAnchorName && s.name.includes(cleanAnchorName))),
+					);
+					if (!hasRelatedPois) return null;
+
+					return (
+						<div className="absolute top-[calc(env(safe-area-inset-top)+12px)] left-1/2 -translate-x-1/2 z-[1100] pointer-events-auto animate-in fade-in slide-in-from-top-2 duration-200">
+							<div className="h-9 pl-3 pr-1.5 rounded-full bg-white/85 dark:bg-[#111115]/90 backdrop-blur-xl shadow-[0_4px_20px_rgba(0,0,0,0.1)] border border-rose-500/25 dark:border-rose-400/25 flex items-center gap-1.5">
+								<button
+									type="button"
+									onClick={() => setSelectedStation(activePoiStation)}
+									title="기준 측정소 정보 다시 열기"
+									className="flex items-center gap-1.5 text-xs font-black text-slate-800 dark:text-slate-100 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
+								>
+									<MapPin
+										size={13}
+										strokeWidth={2.6}
+										className="text-rose-500 shrink-0"
+									/>
+									<span className="truncate max-w-[160px]">
+										{activePoiStation.name.replace(" 측정소", "")} 관심지점
+									</span>
+								</button>
+								<button
+									type="button"
+									onClick={() => {
+										setActivePoiStation(null);
+										if (selectedStation?.type === "poi") {
+											setSelectedStation(null);
+										}
+									}}
+									aria-label="관심지점 표시 해제"
+									title="관심지점 숨기기"
+									className="w-6 h-6 rounded-full bg-slate-900/5 dark:bg-white/10 hover:bg-rose-500/15 text-slate-500 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 flex items-center justify-center active:scale-90 transition-all shrink-0"
+								>
+									<X size={13} strokeWidth={2.6} />
+								</button>
+							</div>
+						</div>
+					);
+				})()}
 
 			{/* ============================================================ */}
 			{/* 1-1. 하단 통합 1줄 바 (왼쪽 GPS + 중간 검색·목록 + 오른쪽 설정) */}
@@ -390,6 +450,7 @@ export default function MapPage() {
 				filters={filters}
 				selectedStation={selectedStation}
 				setSelectedStation={setSelectedStation}
+				activePoiStation={activePoiStation}
 				mapRef={mapRef}
 				isSat={isSat}
 				isInverted={isInverted}

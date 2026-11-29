@@ -54,8 +54,8 @@ const RANGE_SEGMENTS: Array<{
 	},
 	{
 		id: "small_quote",
-		label: "소액수의견적",
-		rangeText: "2,200만~1.1억 (하한 88%)",
+		label: "소액수의 · 제한경쟁",
+		rangeText: "2,200~5,500만(88%) / ~1.1억(적격)",
 		flexClass: "flex-[1.8]",
 		barColor: "bg-[#06b6d4]",
 	},

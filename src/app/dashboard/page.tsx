@@ -116,18 +116,6 @@ export default function DashboardPage() {
 						>
 							<span>구매계약</span>
 						</Link>
-						<Link
-							href="/architecture"
-							className="hidden sm:inline-flex h-8 px-3 rounded-lg bg-[#f1f5f9] dark:bg-[#16161c] border border-[#d7dfe9] dark:border-[#2a2a32] text-xs font-semibold text-[#2563eb] dark:text-[#2563eb] hover:underline transition-colors items-center gap-1.5 whitespace-nowrap shrink-0"
-						>
-							<span>구조도 뷰어</span>
-						</Link>
-						<Link
-							href="/dev"
-							className="hidden sm:inline-flex h-8 px-3 rounded-lg bg-[#f1f5f9] dark:bg-[#16161c] border border-[#d7dfe9] dark:border-[#2a2a32] text-xs font-semibold text-[#64748b] dark:text-[#a1a1aa] hover:text-[#0f172a] dark:hover:text-white transition-colors items-center gap-1.5 whitespace-nowrap shrink-0"
-						>
-							<span>/dev 검증기</span>
-						</Link>
 					</div>
 				</header>
 

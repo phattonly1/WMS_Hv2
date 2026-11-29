@@ -22,6 +22,9 @@ export const NATIONAL_STATION_ORDER_NAMES = [
 	"한탄강",
 	"신천",
 	"미산",
+	"진위천",
+	"유천",
+	"오성",
 ];
 
 export const SMALL_STATION_ORDER_NAMES = [

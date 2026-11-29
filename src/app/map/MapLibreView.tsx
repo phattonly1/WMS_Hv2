@@ -36,6 +36,7 @@ interface MapLibreViewProps {
 	filters: MapFilters;
 	selectedStation: Station | null;
 	setSelectedStation: (station: Station | null) => void;
+	activePoiStation?: Station | null;
 	mapRef: React.MutableRefObject<MapRef | null>;
 	isSat?: boolean;
 	isInverted?: boolean;
@@ -60,6 +61,7 @@ export default function MapLibreView({
 	filters,
 	selectedStation,
 	setSelectedStation,
+	activePoiStation = null,
 	mapRef,
 	isSat = false,
 	isInverted = false,
@@ -199,29 +201,32 @@ export default function MapLibreView({
 				return false;
 			}
 
-			// 2. 관심지점(POI): 상시 비활성화(숨김), 측정소 선택 시 해당 측정소 관련 POI만 노출
+			// 2. 관심지점(POI): 측정소 선택 시 기준 측정소(activePoiStation) 관련 POI 유지 (빈 지도 오클릭으로 바텀시트가 닫혀도 유지)
 			if (s.type === "poi") {
-				if (!selectedStation) return false;
-				if (s.id === selectedStation.id) return true;
+				if (filters.poi === false) return false;
+
+				const poiAnchor = activePoiStation ?? selectedStation;
+				if (!poiAnchor) return false;
+				if (s.id === poiAnchor.id || s.id === selectedStation?.id) return true;
 				if (
-					selectedStation.type === "poi" &&
+					poiAnchor.type === "poi" &&
 					s.related_station_id &&
-					s.related_station_id === selectedStation.related_station_id
+					s.related_station_id === poiAnchor.related_station_id
 				) {
 					return true;
 				}
-				// 선택된 측정소의 id 또는 name과 매칭
+				// 기준 측정소의 id 또는 name과 매칭
 				if (
 					s.related_station_id &&
-					s.related_station_id === selectedStation.id
+					s.related_station_id === poiAnchor.id
 				) {
 					return true;
 				}
 				// 명칭 괄호 매칭 (예: "오염원 (흥천 2.3km)" -> "흥천")
-				const cleanSelectedName = selectedStation.name
+				const cleanAnchorName = poiAnchor.name
 					.replace(/소규모|국가망|측정소/g, "")
 					.trim();
-				if (s.name.includes(cleanSelectedName)) {
+				if (cleanAnchorName && s.name.includes(cleanAnchorName)) {
 					return true;
 				}
 				return false;
@@ -229,7 +234,7 @@ export default function MapLibreView({
 
 			return filters[s.type as keyof typeof filters] ?? true;
 		});
-	}, [stations, filters, isEditMode, selectedStation]);
+	}, [stations, filters, isEditMode, selectedStation, activePoiStation]);
 
 	return (
 		<div className="relative w-full h-full">

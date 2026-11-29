@@ -25,7 +25,16 @@ export function useMapState(
 	const watchIdRef = useRef<number | null>(null);
 	const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 	const [selectedStation, setSelectedStation] = useState<Station | null>(null);
+	const [activePoiStation, setActivePoiStation] = useState<Station | null>(null);
 	const [isAdminMenuOpen, setIsAdminMenuOpen] = useState(false);
+
+	// 측정소 선택 핸들러: 국가/소규모 측정소 선택 시 관심지점(POI) 기준 측정소도 함께 갱신 (빈 지도 탭 시에는 유지)
+	const selectStation = useCallback((station: Station | null) => {
+		setSelectedStation(station);
+		if (station && station.type !== "poi") {
+			setActivePoiStation(station);
+		}
+	}, []);
 
 	// 로컬스토리지에서 지도 색반전 상태 복원
 	useEffect(() => {
@@ -186,13 +195,13 @@ export function useMapState(
 			setSearchResults([]);
 			moveTimeoutRef.current = setTimeout(() => {
 				if (!isEditMode) {
-					setSelectedStation(station);
+					selectStation(station);
 				} else {
 					setEditingStation(station);
 				}
 			}, 900);
 		},
-		[isEditMode],
+		[isEditMode, selectStation],
 	);
 
 	// 줌 및 시야 조작
@@ -359,7 +368,9 @@ export function useMapState(
 		isSidebarOpen,
 		setIsSidebarOpen,
 		selectedStation,
-		setSelectedStation,
+		setSelectedStation: selectStation,
+		activePoiStation,
+		setActivePoiStation,
 		isAdminMenuOpen,
 		setIsAdminMenuOpen,
 		filters,
