@@ -11,28 +11,43 @@ import {
 	VOLUME_OPTIONS,
 } from "../constants";
 
-interface ReagentAmountModalProps {
+interface ReagentAmountRowLike {
+	id: string;
+	category: string;
+	device: string;
+	company: string;
+	reagentName: string;
+	defaultVolume: number;
+}
+
+interface ReagentAmountModalProps<
+	TRow extends ReagentAmountRowLike = ReagentRowSpec,
+	TPerson extends string = ReagentPerson,
+> {
 	editingTarget: {
-		row: ReagentRowSpec;
-		person: ReagentPerson;
+		row: TRow;
+		person: TPerson;
 		rawVal: string;
 	} | null;
 	onClose: () => void;
 	onSave: (
-		row: ReagentRowSpec,
-		person: ReagentPerson,
+		row: TRow,
+		person: TPerson,
 		nextValue: string,
 		totalL: number,
 	) => Promise<void>;
 	savingCell: boolean;
 }
 
-export default function ReagentAmountModal({
+export default function ReagentAmountModal<
+	TRow extends ReagentAmountRowLike = ReagentRowSpec,
+	TPerson extends string = ReagentPerson,
+>({
 	editingTarget,
 	onClose,
 	onSave,
 	savingCell,
-}: ReagentAmountModalProps) {
+}: ReagentAmountModalProps<TRow, TPerson>) {
 	const [editBuckets, setEditBuckets] = useState<Record<number, number>>({
 		1: 0,
 		2: 0,

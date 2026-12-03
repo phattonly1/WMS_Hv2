@@ -248,7 +248,7 @@ export const EQUIPMENT_PRESETS: Equipment[] = [
 	{ item: "TP", manufacturer: "백년기술", model: "Robochem TP" },
 	{ item: "TP", manufacturer: "Moni", model: "Moni-TP 3000" },
 	// Bio
-	{ item: "Bio", manufacturer: "EasyChem", model: "EasyChem" },
+	{ item: "Bio", manufacturer: "Systea", model: "EasyChem TOX EW" },
 	{ item: "Bio", manufacturer: "microLAN", model: "iTOXcontrol" },
 	{ item: "Bio", manufacturer: "bbe", model: "Daphnia Toximeter" },
 	{ item: "Bio", manufacturer: "KOBI", model: "HATOX-2000" },

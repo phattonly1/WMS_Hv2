@@ -6,7 +6,6 @@ import {
 	BookOpen,
 	ChevronLeft,
 	ChevronRight,
-	FlaskConical,
 	FolderDown,
 	FolderTree,
 	List,
@@ -19,7 +18,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import DownloadModal from "../modals/DownloadModal";
 import ManualNavigationModal from "../modals/ManualNavigationModal";
-import ReagentModal from "../modals/ReagentModal";
 import VideoModal from "../modals/VideoModal";
 import type { ManualCategory } from "../types";
 import { ManualViewer } from "./ManualViewer";
@@ -38,9 +36,9 @@ export default function DocsClientView({
 	const [activeItemId, setActiveItemId] = useState<string | null>(null);
 
 	const [isNavOpen, setIsNavOpen] = useState(false);
-	const [activeModal, setActiveModal] = useState<
-		"reagent" | "video" | "download" | null
-	>(null);
+	const [activeModal, setActiveModal] = useState<"video" | "download" | null>(
+		null,
+	);
 	const [sharedSearchQuery, setSharedSearchQuery] = useState("");
 	const [showScrollTop, setShowScrollTop] = useState(false);
 	const [scrollProgress, setScrollProgress] = useState(0);
@@ -239,17 +237,6 @@ export default function DocsClientView({
 					</button>
 					<button
 						type="button"
-						onClick={() => setActiveModal("reagent")}
-						className="h-8 px-2.5 rounded-lg bg-[#f1f5f9] dark:bg-[#16161c] border border-[#d7dfe9] dark:border-[#2a2a32] text-xs font-semibold text-[#64748b] dark:text-[#a1a1aa] hover:text-[#0f172a] dark:hover:text-white transition-colors flex items-center gap-1.5 whitespace-nowrap"
-					>
-						<FlaskConical
-							size={14}
-							className="text-emerald-500 dark:text-emerald-400"
-						/>
-						<span>시약</span>
-					</button>
-					<button
-						type="button"
 						onClick={() => {
 							setIsNavOpen(true);
 						}}
@@ -377,27 +364,9 @@ export default function DocsClientView({
 					</div>
 				)}
 
-				{/* 모바일 유틸 버튼군: [왼쪽 3개 모달 (시약, 동영상, 보관함)] + [중앙 공유 검색창/목차] + [오른쪽 폰트 크기 조절] */}
+				{/* 모바일 유틸 버튼군: [왼쪽 2개 모달 (동영상, 보관함)] + [중앙 공유 검색창/목차] + [오른쪽 폰트 크기 조절] */}
 				<div className="flex items-center gap-1.5 p-2 px-2.5">
-					{/* 1. 시약 버튼 */}
-					<button
-						type="button"
-						onClick={() => {
-							setSharedSearchQuery("");
-							setActiveModal(activeModal === "reagent" ? null : "reagent");
-						}}
-						className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 active:scale-95 transition-all cursor-pointer ${
-							activeModal === "reagent"
-								? "bg-emerald-500/10 border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
-								: "bg-[#f1f5f9] dark:bg-[#16161c] border-[#d7dfe9] dark:border-[#2a2a32] text-emerald-600 dark:text-emerald-400"
-						}`}
-						title="시약"
-						aria-label="시약 모달 열기"
-					>
-						<FlaskConical size={16} />
-					</button>
-
-					{/* 2. 동영상 버튼 */}
+					{/* 1. 동영상 버튼 */}
 					<button
 						type="button"
 						onClick={() => {
@@ -456,13 +425,11 @@ export default function DocsClientView({
 							placeholder={
 								isNavOpen
 									? "목차 내 검색..."
-									: activeModal === "reagent"
-										? "시약 검색..."
-										: activeModal === "video"
-											? "동영상 검색..."
-											: activeModal === "download"
-												? "보관함 검색..."
-												: "목차/문서 검색..."
+									: activeModal === "video"
+										? "동영상 검색..."
+										: activeModal === "download"
+											? "보관함 검색..."
+											: "목차/문서 검색..."
 							}
 							className="w-full bg-transparent border-none outline-none text-xs text-[#0f172a] dark:text-white placeholder-[#64748b] dark:placeholder-[#a1a1aa]"
 						/>
@@ -528,14 +495,6 @@ export default function DocsClientView({
 						setActiveCategoryId(catId);
 						setActiveItemId(itemId);
 					}}
-					sharedSearchQuery={sharedSearchQuery}
-				/>
-			)}
-
-			{activeModal === "reagent" && (
-				<ReagentModal
-					isOpen={activeModal === "reagent"}
-					onClose={() => setActiveModal(null)}
 					sharedSearchQuery={sharedSearchQuery}
 				/>
 			)}

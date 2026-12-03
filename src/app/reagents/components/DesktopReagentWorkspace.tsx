@@ -21,24 +21,30 @@ import {
 	SUMMARY_SHEET_ID,
 } from "../constants";
 
-interface DesktopReagentWorkspaceProps {
+interface DesktopReagentWorkspaceProps<TPerson extends string = ReagentPerson> {
 	loading: boolean;
 	sheets: ReagentOrderSheet[];
 	selectedSheetId: string;
 	setSelectedSheetId: (id: string) => void;
 	isSummaryView: boolean;
 	currentSheet: ReagentOrderSheet | null;
-	summaryCells: Record<string, Record<ReagentPerson, number>>;
+	summaryCells: Record<string, Record<string, number>>;
 	columnTotals: {
-		totals: Record<ReagentPerson, number>;
+		totals: Record<string, number>;
 		grandTotal: number;
 	};
 	onOpenEditSheetModal: () => void;
 	onDeleteCurrentSheet: () => void;
-	onOpenCellModal: (row: ReagentRowSpec, person: ReagentPerson) => void;
+	onOpenCellModal: (row: ReagentRowSpec, person: TPerson) => void;
+	onOpenRecipeModal?: (row: ReagentRowSpec) => void;
+	peopleList?: readonly TPerson[];
+	personGreenRows?: Record<string, string[]>;
+	specRows?: ReagentRowSpec[];
 }
 
-export default function DesktopReagentWorkspace({
+export default function DesktopReagentWorkspace<
+	TPerson extends string = ReagentPerson,
+>({
 	loading,
 	sheets,
 	selectedSheetId,
@@ -50,7 +56,11 @@ export default function DesktopReagentWorkspace({
 	onOpenEditSheetModal,
 	onDeleteCurrentSheet,
 	onOpenCellModal,
-}: DesktopReagentWorkspaceProps) {
+	onOpenRecipeModal,
+	peopleList = PEOPLE_LIST as unknown as readonly TPerson[],
+	personGreenRows = PERSON_GREEN_ROWS,
+	specRows = REAGENT_SPEC_ROWS,
+}: DesktopReagentWorkspaceProps<TPerson>) {
 	const [showReferenceCols, setShowReferenceCols] = useState<boolean>(false);
 	const [hoveredCol, setHoveredCol] = useState<string | null>(null);
 	const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -75,7 +85,7 @@ export default function DesktopReagentWorkspace({
 		let currentCat = "";
 		let startIdx = 0;
 
-		REAGENT_SPEC_ROWS.forEach((row, idx) => {
+		specRows.forEach((row, idx) => {
 			if (row.category !== currentCat) {
 				if (currentCat !== "") {
 					spans[startIdx] = idx - startIdx;
@@ -85,18 +95,18 @@ export default function DesktopReagentWorkspace({
 			}
 		});
 		if (currentCat !== "") {
-			spans[startIdx] = REAGENT_SPEC_ROWS.length - startIdx;
+			spans[startIdx] = specRows.length - startIdx;
 		}
 		return spans;
-	}, []);
+	}, [specRows]);
 
 	// 측정소가 많아지더라도 각 측정소 열 최소 너비(76px)를 보장하여 수식/배지 깨짐 방지
 	const tableMinWidth = useMemo(() => {
 		const baseFixedCols = 64 + 128 + 80 + 160 + 72; // 측정항목+기기+회사+시약명+합계
 		const refCols = showReferenceCols ? 96 + 80 : 0;
-		const personCols = PEOPLE_LIST.length * 76;
+		const personCols = peopleList.length * 76;
 		return baseFixedCols + refCols + personCols;
-	}, [showReferenceCols]);
+	}, [showReferenceCols, peopleList.length]);
 	return (
 		<div className="hidden lg:flex flex-1 max-w-[1600px] mx-auto w-full flex-row overflow-x-hidden pt-4 px-4 gap-4 relative min-h-0">
 			{/* 좌측 사이드바 (데스크톱): 주문 회차 선택 전용 */}
@@ -284,7 +294,7 @@ export default function DesktopReagentWorkspace({
 													<col className="w-20" />
 												</>
 											)}
-											{PEOPLE_LIST.map((p) => (
+											{peopleList.map((p) => (
 												<col key={p} />
 											))}
 											<col className="w-18" />
@@ -315,7 +325,7 @@ export default function DesktopReagentWorkspace({
 														</th>
 													</>
 												)}
-												{PEOPLE_LIST.map((person) => {
+												{peopleList.map((person) => {
 													const isColActive = hoveredCol === person;
 													return (
 														<th
@@ -365,22 +375,22 @@ export default function DesktopReagentWorkspace({
 													<col className="w-20" />
 												</>
 											)}
-											{PEOPLE_LIST.map((p) => (
+											{peopleList.map((p) => (
 												<col key={p} />
 											))}
 											<col className="w-18" />
 										</colgroup>
 										<tbody className="divide-y divide-[#d7dfe9] dark:divide-[#16161c]">
-											{REAGENT_SPEC_ROWS.map((row, idx) => {
+											{specRows.map((row, idx) => {
 												const rowSpan = categoryRowSpans[idx];
-												const nextRow = REAGENT_SPEC_ROWS[idx + 1];
+												const nextRow = specRows[idx + 1];
 												const isCategoryEnd =
 													Boolean(nextRow) &&
 													nextRow?.category !== row.category;
 												const isEvenRow = idx % 2 === 1;
 
 												let rowSum = 0;
-												for (const p of PEOPLE_LIST) {
+												for (const p of peopleList) {
 													if (isSummaryView) {
 														rowSum += summaryCells[row.id]?.[p] || 0;
 													} else {
@@ -436,7 +446,13 @@ export default function DesktopReagentWorkspace({
 															{row.company || "-"}
 														</td>
 
-														<td className="py-1 px-2.5 font-bold text-xs text-[#0f172a] dark:text-white group-hover:text-[#2563eb] dark:group-hover:text-[#2563eb] border-r-2 border-[#d7dfe9] dark:border-[#2a2a32] whitespace-nowrap transition-colors">
+														<td
+															onClick={() => onOpenRecipeModal?.(row)}
+															title={onOpenRecipeModal ? "클릭하여 조제법 보기" : undefined}
+															className={`py-1 px-2.5 font-bold text-xs text-[#0f172a] dark:text-white group-hover:text-[#2563eb] dark:group-hover:text-[#2563eb] border-r-2 border-[#d7dfe9] dark:border-[#2a2a32] whitespace-nowrap transition-colors ${
+																onOpenRecipeModal ? "cursor-pointer hover:underline" : ""
+															}`}
+														>
 															{row.reagentName || (
 																<span className="text-[#64748b] dark:text-[#a1a1aa] font-normal">
 																	{row.device}
@@ -456,10 +472,10 @@ export default function DesktopReagentWorkspace({
 														)}
 
 														{/* 7개 측정소 입력 셀 */}
-														{PEOPLE_LIST.map((person) => {
-															const isGreenCell = PERSON_GREEN_ROWS[
-																person
-															].includes(row.id);
+														{peopleList.map((person) => {
+															const isGreenCell = (
+																personGreenRows[person] ?? []
+															).includes(row.id);
 															const isColActive = hoveredCol === person;
 
 															if (isSummaryView) {
@@ -625,7 +641,7 @@ export default function DesktopReagentWorkspace({
 													<col className="w-20" />
 												</>
 											)}
-											{PEOPLE_LIST.map((p) => (
+											{peopleList.map((p) => (
 												<col key={p} />
 											))}
 											<col className="w-18" />
@@ -644,7 +660,7 @@ export default function DesktopReagentWorkspace({
 														<td className="border-r border-[#d7dfe9] dark:border-[#2a2a32]" />
 													</>
 												)}
-												{PEOPLE_LIST.map((p) => {
+												{peopleList.map((p) => {
 													const isColActive = hoveredCol === p;
 													return (
 														<td

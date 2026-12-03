@@ -2,6 +2,7 @@
 
 import {
 	ArrowLeft,
+	BookOpen,
 	ChevronRight,
 	Download,
 	FlaskConical,
@@ -20,6 +21,7 @@ import { useReagentSheets } from "@/utils/supabase/hooks";
 import DesktopReagentWorkspace from "./components/DesktopReagentWorkspace";
 import MobileReagentBottomBar from "./components/MobileReagentBottomBar";
 import ReagentAmountModal from "./components/ReagentAmountModal";
+import ReagentRecipeDetailModal from "./components/ReagentRecipeDetailModal";
 import ReagentSheetMetaModal from "./components/ReagentSheetMetaModal";
 import {
 	getMobileReagentLabel,
@@ -68,6 +70,7 @@ export default function ReagentsPage() {
 		person: ReagentPerson;
 		rawVal: string;
 	} | null>(null);
+	const [recipeRow, setRecipeRow] = useState<ReagentRowSpec | null>(null);
 	const [savingCell, setSavingCell] = useState<boolean>(false);
 
 	// 데스크톱 회차(시트) 추가/수정 모달 상태
@@ -557,6 +560,23 @@ export default function ReagentsPage() {
 				</div>
 
 				<div className="flex items-center gap-1.5 shrink-0">
+					<div className="flex items-center p-0.5 rounded-xl bg-[#f1f5f9] dark:bg-[#16161c] border border-[#d7dfe9] dark:border-[#2a2a32] text-[11px] font-bold">
+						<span className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#2563eb] text-[#0f172a] dark:text-white shadow-2xs">
+							25년
+						</span>
+						<Link
+							href="/reagents/2026"
+							className="px-2.5 py-1 rounded-lg text-[#64748b] dark:text-[#a1a1aa] hover:text-[#0f172a] dark:hover:text-white transition-colors"
+						>
+							26년
+						</Link>
+						<Link
+							href="/reagents/recipes"
+							className="px-2.5 py-1 rounded-lg text-[#64748b] dark:text-[#a1a1aa] hover:text-[#0f172a] dark:hover:text-white transition-colors"
+						>
+							한글복사
+						</Link>
+					</div>
 					<ThemeToggle />
 
 					{/* 데스크톱(lg 이상)에서만 노출되는 관리 버튼들 */}
@@ -737,41 +757,57 @@ export default function ReagentsPage() {
 																parsed.total > 0 && totalBottles > 1;
 
 															return (
-																<button
+																<div
 																	key={row.id}
-																	type="button"
-																	onClick={() =>
-																		handleOpenCellModal(row, mobilePerson)
-																	}
-																	className={`min-h-[72px] px-1.5 py-2 rounded-xl bg-white dark:bg-[#111115] border flex flex-col items-center justify-center gap-1 text-center transition-all active:scale-95 cursor-pointer shadow-2xs min-w-0 ${
+																	className={`relative min-h-[72px] rounded-xl bg-white dark:bg-[#111115] border shadow-2xs min-w-0 ${
 																		parsed.total > 0
 																			? "border-blue-500/40 dark:border-blue-500/40"
 																			: "border-[#d7dfe9]/80 dark:border-[#2a2a32]"
 																	}`}
 																>
-																	<span className="text-xs font-bold text-[#0f172a] dark:text-white tracking-tight truncate w-full">
-																		{mainName}
-																	</span>
-
-																	<div className="flex flex-col items-center justify-center gap-0.5 min-w-0 w-full">
-																		<span
-																			className={`tabular-nums leading-none shrink-0 ${
-																				parsed.total > 0
-																					? "text-base font-black text-blue-600 dark:text-blue-400"
-																					: "text-sm font-bold text-[#64748b] dark:text-[#64748b]"
-																			}`}
-																		>
-																			{parsed.total}L
+																	<button
+																		type="button"
+																		onClick={() =>
+																			handleOpenCellModal(row, mobilePerson)
+																		}
+																		className="w-full h-full px-1.5 py-2 flex flex-col items-center justify-center gap-1 text-center transition-all active:scale-95 cursor-pointer min-w-0"
+																	>
+																		<span className="text-xs font-bold text-[#0f172a] dark:text-white tracking-tight truncate w-full pr-4">
+																			{mainName}
 																		</span>
-																		{showBreakdown && (
-																			<span className="text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded-md bg-black/5 dark:bg-white/5 text-[#64748b] dark:text-[#a1a1aa] leading-none truncate max-w-full">
-																				{parsed.breakdownText
-																					.replace(/\s*×\s*/g, "×")
-																					.replace(/개/g, "")}
+
+																		<div className="flex flex-col items-center justify-center gap-0.5 min-w-0 w-full">
+																			<span
+																				className={`tabular-nums leading-none shrink-0 ${
+																					parsed.total > 0
+																						? "text-base font-black text-blue-600 dark:text-blue-400"
+																						: "text-sm font-bold text-[#64748b] dark:text-[#64748b]"
+																				}`}
+																			>
+																				{parsed.total}L
 																			</span>
-																		)}
-																	</div>
-																</button>
+																			{showBreakdown && (
+																				<span className="text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded-md bg-black/5 dark:bg-white/5 text-[#64748b] dark:text-[#a1a1aa] leading-none truncate max-w-full">
+																					{parsed.breakdownText
+																						.replace(/\s*×\s*/g, "×")
+																						.replace(/개/g, "")}
+																				</span>
+																			)}
+																		</div>
+																	</button>
+																	<button
+																		type="button"
+																		onClick={(e) => {
+																			e.stopPropagation();
+																			setRecipeRow(row);
+																		}}
+																		className="absolute top-1 right-1 w-6 h-6 rounded-md flex items-center justify-center text-[#94a3b8] hover:text-[#2563eb] hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+																		title="조제법 보기"
+																		aria-label="조제법 보기"
+																	>
+																		<BookOpen size={12} />
+																	</button>
+																</div>
 															);
 														})}
 													</div>
@@ -835,6 +871,7 @@ export default function ReagentsPage() {
 				onOpenEditSheetModal={handleOpenEditSheetModal}
 				onDeleteCurrentSheet={handleDeleteCurrentSheet}
 				onOpenCellModal={handleOpenCellModal}
+				onOpenRecipeModal={setRecipeRow}
 			/>
 
 			{/* 1. 시약 용량 × 개수 입력 모달 */}
@@ -843,6 +880,12 @@ export default function ReagentsPage() {
 				onClose={() => setEditingTarget(null)}
 				onSave={handleSaveCell}
 				savingCell={savingCell}
+			/>
+
+			{/* 시약 조제법 상세 모달 */}
+			<ReagentRecipeDetailModal
+				row={recipeRow}
+				onClose={() => setRecipeRow(null)}
 			/>
 
 			{/* 2. 새 회차 추가 / 마감일 수정 모달 */}

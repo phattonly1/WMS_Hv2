@@ -84,7 +84,7 @@ export interface HandoverPlanState {
 	entries: Record<number, PlanLineEntry>;
 }
 
-export type ActiveTab = "briefing" | "procurement" | "bom";
+export type ActiveTab = "briefing" | "procurement" | "spec" | "bom";
 
 export const STORAGE_KEY = "wms_consumables_handover_v1";
 

@@ -15,12 +15,16 @@ interface MobileReagentBottomBarProps {
 	currentSheet: ReagentOrderSheet | null;
 	sheets: ReagentOrderSheet[];
 	onSelectSheetId: (sheetId: string) => void;
+	peopleList?: readonly string[];
+	personGreenRows?: Record<string, string[]>;
 }
 
 export default function MobileReagentBottomBar({
 	currentSheet,
 	sheets,
 	onSelectSheetId,
+	peopleList = PEOPLE_LIST,
+	personGreenRows = PERSON_GREEN_ROWS,
 }: MobileReagentBottomBarProps) {
 	const [showSheetModal, setShowSheetModal] = useState(false);
 
@@ -39,9 +43,9 @@ export default function MobileReagentBottomBar({
 
 	const getCompletedCount = (sheet: ReagentOrderSheet | null) => {
 		if (!sheet) return 0;
-		return PEOPLE_LIST.filter((person) => {
+		return peopleList.filter((person) => {
 			if (sheet.cells.__no_order__?.[person] === "1") return true;
-			return PERSON_GREEN_ROWS[person].some((rowId) =>
+			return (personGreenRows[person] ?? []).some((rowId) =>
 				Boolean(sheet.cells[rowId]?.[person]),
 			);
 		}).length;
@@ -69,12 +73,12 @@ export default function MobileReagentBottomBar({
 						{currentSheet && (
 							<span
 								className={`text-[11px] font-bold tabular-nums shrink-0 ${
-									currentCompleted === PEOPLE_LIST.length
+									currentCompleted === peopleList.length
 										? "text-emerald-600 dark:text-emerald-400"
 										: "text-[#64748b] dark:text-[#a1a1aa]"
 								}`}
 							>
-								{currentCompleted}/{PEOPLE_LIST.length}
+								{currentCompleted}/{peopleList.length}
 							</span>
 						)}
 					</div>
@@ -150,12 +154,12 @@ export default function MobileReagentBottomBar({
 										</span>
 										<span
 											className={`text-[11px] font-bold tabular-nums shrink-0 ${
-												completed === PEOPLE_LIST.length
+												completed === peopleList.length
 													? "text-emerald-600 dark:text-emerald-400"
 													: "text-[#64748b] dark:text-[#a1a1aa]"
 											}`}
 										>
-											{completed}/{PEOPLE_LIST.length}
+											{completed}/{peopleList.length}
 										</span>
 									</div>
 									<div className="flex items-center gap-2 text-[11px] tabular-nums shrink-0 ml-2 whitespace-nowrap">

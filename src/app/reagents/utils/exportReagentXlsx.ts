@@ -7,7 +7,7 @@ import {
 	parseCellExpression,
 	REAGENT_SPEC_ROWS,
 	type ReagentOrderSheet,
-	type ReagentPerson,
+	type ReagentRowSpec,
 } from "../constants";
 
 function escapeXml(str: string): string {
@@ -213,7 +213,10 @@ function makeNumOrStrCell(
 interface BuildSheetParams {
 	isSummaryView: boolean;
 	currentSheet: ReagentOrderSheet | null;
-	summaryCells: Record<string, Record<ReagentPerson, number>>;
+	summaryCells: Record<string, Record<string, number>>;
+	peopleList?: readonly string[];
+	personGreenRows?: Record<string, string[]>;
+	specRows?: ReagentRowSpec[];
 }
 
 /**
@@ -234,21 +237,24 @@ function buildWorksheetXml({
 	isSummaryView,
 	currentSheet,
 	summaryCells,
+	peopleList = PEOPLE_LIST,
+	personGreenRows = PERSON_GREEN_ROWS,
+	specRows = REAGENT_SPEC_ROWS,
 }: BuildSheetParams): string {
 	const rowsXml: string[] = [];
 
 	// B=2, C=3, D=4, E=5, F=6, G=7, 측정소 시작=8(H열)
 	const firstPersonColNum = 8;
-	const personCount = PEOPLE_LIST.length;
+	const personCount = peopleList.length;
 	const lastPersonColNum = firstPersonColNum + personCount - 1;
 	const sumColNum = lastPersonColNum + 1;
 	const sumColLetter = colNumberToLetter(sumColNum);
 
-	const totalRows = REAGENT_SPEC_ROWS.length;
+	const totalRows = specRows.length;
 	const firstDataRowNum = 3;
 	const lastDataRowNum = firstDataRowNum + totalRows - 1;
 
-	// Row 2: 헤더 행 (높이 33.45) - PEOPLE_LIST 동적 생성
+	// Row 2: 헤더 행 (높이 33.45) - peopleList 동적 생성
 	const headerCells = [
 		makeInlineStrCell("B", 2, 1, "측정항목"),
 		makeInlineStrCell("C", 2, 2, "측정기기"),
@@ -256,7 +262,7 @@ function buildWorksheetXml({
 		makeInlineStrCell("E", 2, 2, "제조시약명"),
 		makeInlineStrCell("F", 2, 2, "작년 주문량\n(1달, 기기 당)"),
 		makeInlineStrCell("G", 2, 2, "매뉴얼\n(1달, 기기 당)"),
-		...PEOPLE_LIST.map((person, pIdx) =>
+		...peopleList.map((person, pIdx) =>
 			makeInlineStrCell(
 				colNumberToLetter(firstPersonColNum + pIdx),
 				2,
@@ -275,11 +281,11 @@ function buildWorksheetXml({
 	let catStartRow = firstDataRowNum;
 
 	// 시약 데이터 행 동적 생성 (높이 25.95)
-	REAGENT_SPEC_ROWS.forEach((spec, idx) => {
+	specRows.forEach((spec, idx) => {
 		const rNum = firstDataRowNum + idx;
 		const isLastRow = idx === totalRows - 1;
-		const prevSpec = idx > 0 ? REAGENT_SPEC_ROWS[idx - 1] : null;
-		const nextSpec = idx < totalRows - 1 ? REAGENT_SPEC_ROWS[idx + 1] : null;
+		const prevSpec = idx > 0 ? specRows[idx - 1] : null;
+		const nextSpec = idx < totalRows - 1 ? specRows[idx + 1] : null;
 		const isCatStart = !prevSpec || prevSpec.category !== spec.category;
 		const isCatEnd = !nextSpec || nextSpec.category !== spec.category;
 
@@ -336,10 +342,10 @@ function buildWorksheetXml({
 
 		// 측정소 셀 (동적 개수)
 		let rowTotalL = 0;
-		PEOPLE_LIST.forEach((person, pIdx) => {
+		peopleList.forEach((person, pIdx) => {
 			const colLetter = colNumberToLetter(firstPersonColNum + pIdx);
 			const isGreen =
-				(PERSON_GREEN_ROWS[person]?.includes(spec.id) ?? false) ||
+				(personGreenRows[person]?.includes(spec.id) ?? false) ||
 				isStdSolution;
 			const cellStyle = isGreen ? (isLastRow ? 9 : 8) : isLastRow ? 11 : 10;
 
@@ -409,11 +415,8 @@ function buildWorksheetXml({
 </worksheet>`;
 }
 
-export function downloadStyledReagentXlsx({
-	isSummaryView,
-	currentSheet,
-	summaryCells,
-}: BuildSheetParams): void {
+export function downloadStyledReagentXlsx(params: BuildSheetParams): void {
+	const { isSummaryView, currentSheet } = params;
 	const sheetName = isSummaryView
 		? "팀별 시약주문량(누적합계)"
 		: currentSheet?.title.replace(/[\\/?*[\]:]/g, "_") || "팀별 시약주문량";
@@ -446,11 +449,7 @@ export function downloadStyledReagentXlsx({
 </Relationships>`;
 
 	const stylesXml = buildStylesXml();
-	const sheetXml = buildWorksheetXml({
-		isSummaryView,
-		currentSheet,
-		summaryCells,
-	});
+	const sheetXml = buildWorksheetXml(params);
 
 	const enc = (s: string) => fflate.strToU8(s);
 

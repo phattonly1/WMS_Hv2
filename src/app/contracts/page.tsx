@@ -7,6 +7,7 @@ import {
 	ClipboardList,
 	Download,
 	FileSpreadsheet,
+	FileText,
 	Layers,
 	Monitor,
 	PackageCheck,
@@ -23,6 +24,7 @@ import HandoverBriefingTab from "./components/HandoverBriefingTab";
 import ProcurementWorkspaceTab, {
 	type ListScopeFilter,
 } from "./components/ProcurementWorkspaceTab";
+import SpecTemplateTab from "./components/SpecTemplateTab";
 import { downloadContractsXlsx, exportHandoverJson } from "./exportContracts";
 import {
 	type ActiveTab,
@@ -72,6 +74,7 @@ export default function ContractsPage() {
 		if (
 			initialTab === "briefing" ||
 			initialTab === "procurement" ||
+			initialTab === "spec" ||
 			initialTab === "bom"
 		) {
 			activeTabRef.current = initialTab;
@@ -96,6 +99,7 @@ export default function ContractsPage() {
 			if (
 				stateTab === "briefing" ||
 				stateTab === "procurement" ||
+				stateTab === "spec" ||
 				stateTab === "bom"
 			) {
 				activeTabRef.current = stateTab;
@@ -104,7 +108,9 @@ export default function ContractsPage() {
 			}
 			const qTab = new URLSearchParams(window.location.search).get("tab");
 			const fallbackTab: ActiveTab =
-				qTab === "procurement" || qTab === "bom" ? qTab : "briefing";
+				qTab === "procurement" || qTab === "spec" || qTab === "bom"
+					? qTab
+					: "briefing";
 			activeTabRef.current = fallbackTab;
 			setActiveTabState(fallbackTab);
 		};
@@ -546,6 +552,7 @@ export default function ContractsPage() {
 						[
 							{ id: "briefing", label: "계약 기준 · 브리핑", icon: Scale },
 							{ id: "procurement", label: "구매 · 예산 산출", icon: Layers },
+							{ id: "spec", label: "과업내용서 템플릿", icon: FileText },
 							{ id: "bom", label: "HSKorea 장비 도해", icon: BookOpen },
 						] as const
 					).map((tab) => {
@@ -755,6 +762,8 @@ export default function ContractsPage() {
 							onBulkToggleFiltered={handleBulkToggleFiltered}
 							onJumpToBomPart={handleJumpToBomPart}
 						/>
+					) : activeTab === "spec" ? (
+						<SpecTemplateTab />
 					) : (
 						<BomDiagramGuideTab
 							bomData={bomData}

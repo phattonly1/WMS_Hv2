@@ -9,7 +9,7 @@ export const PEOPLE_LIST = [
 ] as const;
 
 export type ReagentPerson = (typeof PEOPLE_LIST)[number];
-export type ReagentCategory = "TOC" | "TP" | "TN" | "기타";
+export type ReagentCategory = "TOC" | "TP" | "TN" | "Phenol" | "중금속" | "기타";
 
 export interface ReagentOrderSheet {
 	id: string;
@@ -17,7 +17,7 @@ export interface ReagentOrderSheet {
 	deadline: string;
 	deliveryDate: string;
 	sortOrder: number;
-	cells: Record<string, Partial<Record<ReagentPerson, string>>>;
+	cells: Record<string, Partial<Record<string, string>>>;
 	createdAt: string;
 }
 
@@ -114,7 +114,9 @@ const CATEGORY_ORDER: Record<ReagentCategory, number> = {
 	TOC: 0,
 	TP: 1,
 	TN: 2,
-	기타: 3,
+	Phenol: 3,
+	중금속: 4,
+	기타: 5,
 };
 
 const RAW_REAGENT_SPEC_ROWS: ReagentRowSpec[] = [
