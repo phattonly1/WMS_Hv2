@@ -76,57 +76,72 @@ export const UNIFIED_STATUS_JS = `
         };
 
         const fetchOneStatusStation = async (st) => {
-            try {
-                const res = await fetch('/wms/stateManage/listAjax', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: new URLSearchParams({
-                        riverId: 'R01',
-                        siteId: st.value,
-                        pMsrstnSeCd: st.typeCode,
-                        startDay: startDay,
-                        endDay: endDay,
-                        stats: 'G|B'
-                    })
-                });
-
-                if (res.ok) {
-                    const data = await res.json();
-                    const rawList = data.list || [];
-                    return rawList.map(item => {
-                        const gubunInfo = normalizeGubun(item.GUBUN_NAME, item.GUBUN);
-                        return {
-                            ...item,
-                            gubunLabel: gubunInfo.label,
-                            gubunColor: gubunInfo.color,
-                            gubunBg: gubunInfo.bg,
-                            gubunBorder: gubunInfo.border,
-                            stationName: st.name,
-                            stationType: st.typeCode === '1' ? '국가망' : '소규모'
-                        };
+            const maxRetries = 2;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const res = await fetch('/wms/stateManage/listAjax', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: new URLSearchParams({
+                            riverId: 'R01',
+                            siteId: st.value,
+                            pMsrstnSeCd: st.typeCode,
+                            startDay: startDay,
+                            endDay: endDay,
+                            stats: 'G|B'
+                        })
                     });
+
+                    if (res.ok) {
+                        const text = await res.text();
+                        const data = JSON.parse(text);
+                        const rawList = (data.list || []).filter(item => !item.SITE_NAME || String(item.SITE_NAME).trim() === st.name);
+                        return {
+                            ok: true,
+                            rows: rawList.map(item => {
+                                const gubunInfo = normalizeGubun(item.GUBUN_NAME, item.GUBUN);
+                                return {
+                                    ...item,
+                                    gubunLabel: gubunInfo.label,
+                                    gubunColor: gubunInfo.color,
+                                    gubunBg: gubunInfo.bg,
+                                    gubunBorder: gubunInfo.border,
+                                    stationId: st.value,
+                                    stationName: st.name,
+                                    stationType: st.typeCode === '1' ? '국가망' : '소규모'
+                                };
+                            })
+                        };
+                    }
+                } catch(e) {
+                    console.warn(st.name + ' (시도 ' + (attempt + 1) + '):', e);
                 }
-            } catch(e) {
-                console.warn(st.name, e);
+                if (attempt < maxRetries) await delay(400);
             }
-            return [];
+            return { ok: false, rows: [] };
         };
 
-        // 동시성 제어 큐로 8개 병렬 호출
-        await runWithConcurrency(
-            targetStations,
-            async (st) => {
-                const rList = await fetchOneStatusStation(st);
-                allRecords = allRecords.concat(rList);
-                completed++;
-                const pct = Math.round((completed / targetStations.length) * 100);
-                progText.textContent = '[' + completed + '/' + targetStations.length + '] ' + st.name + ' 점검이력 수집 중... (누적 ' + allRecords.length + '건)';
-                progPct.textContent = pct + '%';
-                progBar.style.width = pct + '%';
-            },
-            8,
-            () => cancelRequested
-        );
+        // 서버 세션 충돌 및 오류 방지를 위해 1개 측정소씩 순차 호출
+        const failedStations = [];
+        for (let i = 0; i < targetStations.length; i++) {
+            if (cancelRequested) break;
+            const st = targetStations[i];
+            progText.textContent = '[' + (i + 1) + '/' + targetStations.length + '] ' + st.name + ' 점검이력 조회 중...';
+            const result = await fetchOneStatusStation(st);
+            if (result.ok) {
+                allRecords = allRecords.concat(result.rows);
+            } else {
+                failedStations.push(st.name);
+            }
+            completed++;
+            const pct = Math.round((completed / targetStations.length) * 100);
+            progText.textContent = '[' + completed + '/' + targetStations.length + '] ' + st.name + ' 완료 (누적 ' + allRecords.length + '건)';
+            progPct.textContent = pct + '%';
+            progBar.style.width = pct + '%';
+            if (i < targetStations.length - 1 && !cancelRequested) {
+                await delay(120);
+            }
+        }
 
         isRunning = false;
             if (typeof setDateRangeLock === 'function') setDateRangeLock(false);
@@ -135,23 +150,50 @@ export const UNIFIED_STATUS_JS = `
         runBtn.disabled = false;
         runBtn.style.opacity = '1';
 
+        // 동일 측정소 내 중복 점검이력 제거 (사유/비고가 작성된 행 우선 유지)
+        const dedupMap = new Map();
+        for (const rec of allRecords) {
+            const key = [
+                rec.stationId || rec.stationName || '',
+                rec.gubunLabel || '',
+                (rec.GUBUN_DETAIL || '').trim(),
+                (rec.STOP_STARTDATE || '').trim(),
+                (rec.STOP_ENDDATE || '').trim()
+            ].join('|');
+            const prev = dedupMap.get(key);
+            if (!prev) {
+                dedupMap.set(key, rec);
+            } else {
+                const prevScore = ((prev.CAUSE || '').trim() ? 2 : 0) + ((prev.BIGO || '').trim() ? 1 : 0);
+                const curScore = ((rec.CAUSE || '').trim() ? 2 : 0) + ((rec.BIGO || '').trim() ? 1 : 0);
+                if (curScore > prevScore) {
+                    dedupMap.set(key, rec);
+                }
+            }
+        }
+        allRecords = Array.from(dedupMap.values());
+
         allRecords.sort((a, b) => (b.STOP_STARTDATE || '').localeCompare(a.STOP_STARTDATE || ''));
         progPct.textContent = '100%';
         progBar.style.width = '100%';
         progText.textContent = cancelRequested ? '작업이 중단되었습니다.' : '점검현황 수집 완료!';
         await delay(400);
 
-        renderStatusResultsView(allRecords);
+        renderStatusResultsView(allRecords, failedStations);
     }
 
-    function renderStatusResultsView(records) {
+    function renderStatusResultsView(records, failedStations = []) {
         let onlyEmptyCause = true;
         let searchQuery = '';
 
         const totalCount = records.length;
         const emptyCount = records.filter(r => !r.CAUSE || r.CAUSE.trim() === '').length;
+        const failedBannerHtml = failedStations.length > 0
+            ? \`<div style="margin-bottom:10px;padding:8px 12px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:12px;font-weight:700;">⚠️ 조회 실패 측정소 (\${failedStations.length}개): \${failedStations.join(', ')}</div>\`
+            : '';
 
         body.innerHTML = \`
+            \${failedBannerHtml}
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
                 <div style="display:flex;align-items:center;gap:10px;">
                     <button id="wms-back-btn" class="wms-btn-action wms-btn-secondary" style="padding:6px 14px;font-size:13px;font-weight:900;">◀ 설정으로 돌아가기</button>
