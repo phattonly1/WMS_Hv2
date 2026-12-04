@@ -415,7 +415,7 @@ export const generateUnifiedLauncherScript = (defaultTab?: string): string => {
         const stationPanelDisabledStyle = isPollutionAction ? 'opacity:0.45;pointer-events:none;filter:grayscale(0.6);user-select:none;' : '';
 
         body.innerHTML = \`
-            <div style="position:relative;display:grid;grid-template-columns:1fr 1.25fr;gap:16px;align-items:stretch;flex:1;min-height:0;overflow:hidden;">
+            <div id="wms-main-content-grid" style="position:relative;display:grid;grid-template-columns:1fr 1.25fr;gap:16px;align-items:stretch;flex:1;min-height:0;overflow:hidden;">
                 <!-- 좌측 영역: 기간 및 작업 모드 카드 (모든 탭 위치 100% 통일) -->
                 <div style="min-width:0;display:flex;flex-direction:column;gap:7px;overflow-y:auto;padding-right:2px;" class="wms-scrollbar">
                     \${leftPanelHtml}

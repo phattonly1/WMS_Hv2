@@ -12,6 +12,7 @@ export const LAUNCHER_WORKER_JS = `
     const waitForConditionInWin = async (checkFn, maxWaitMs = 15000, stepMs = 300) => {
         let elapsed = 0;
         while (elapsed < maxWaitMs) {
+            if (typeof cancelRequested !== 'undefined' && cancelRequested) return false;
             try { if (checkFn()) return true; } catch(e) {}
             await delay(stepMs);
             elapsed += stepMs;

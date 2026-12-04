@@ -12,6 +12,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { CopyToolFileButton } from "./components/CopyToolFileButton";
 import { LauncherCard } from "./launcher-card";
 
 // 주요 4대 네비게이션 서비스 (정적 데이터)
@@ -121,7 +122,7 @@ export default function DashboardPage() {
 
 				{/* 1. 메인 5대 서비스 내비게이션 그리드 */}
 				<nav className="w-full" aria-label="주요 서비스 내비게이션">
-					<div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-5">
+					<div className="grid grid-cols-2 sm:grid-cols-4 lg:pointer-fine:grid-cols-5 gap-4 md:gap-5">
 						{NAV_SERVICES.slice(0, 2).map((item) => (
 							<Link key={item.title} href={item.href} className="block h-full">
 								<div className="group relative flex flex-col items-center justify-between p-4 sm:p-5 rounded-2xl bg-[#f1f5f9] dark:bg-[#16161c] border border-[#d7dfe9] dark:border-[#2a2a32] hover:border-blue-500/40 transition-all duration-300 shadow-sm dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] hover:shadow-md dark:hover:shadow-[0_12px_32px_rgba(0,0,0,0.5)] cursor-pointer h-full min-h-[160px]">
@@ -146,8 +147,8 @@ export default function DashboardPage() {
 							</Link>
 						))}
 
-						{/* WMS 런처 (PC 전용 노출, 모바일에서는 숨김) */}
-						<div className="hidden sm:block h-full">
+						{/* WMS 런처 (PC 전용 노출, 모바일/터치 기기에서는 숨김) */}
+						<div className="hidden lg:pointer-fine:block h-full">
 							<LauncherCard />
 						</div>
 
@@ -224,6 +225,12 @@ export default function DashboardPage() {
 									</a>
 
 									<div className="flex items-center gap-1 shrink-0">
+										{tool.file.endsWith(".txt") && (
+											<CopyToolFileButton
+												file={tool.file}
+												label={`${tool.name} 복사`}
+											/>
+										)}
 										<a
 											href={tool.file}
 											target="_blank"

@@ -1,6 +1,6 @@
 "use client";
 
-import { FlaskConical, Plus, RotateCcw } from "lucide-react";
+import { BookOpen, FlaskConical, Plus, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import {
@@ -37,6 +37,7 @@ interface ReagentAmountModalProps<
 		totalL: number,
 	) => Promise<void>;
 	savingCell: boolean;
+	onOpenRecipe?: (row: TRow) => void;
 }
 
 export default function ReagentAmountModal<
@@ -47,6 +48,7 @@ export default function ReagentAmountModal<
 	onClose,
 	onSave,
 	savingCell,
+	onOpenRecipe,
 }: ReagentAmountModalProps<TRow, TPerson>) {
 	const [editBuckets, setEditBuckets] = useState<Record<number, number>>({
 		1: 0,
@@ -231,6 +233,18 @@ export default function ReagentAmountModal<
 								))}
 							</div>
 						</div>
+					)}
+
+					{/* 조제법 보기 보조 버튼 */}
+					{onOpenRecipe && (
+						<button
+							type="button"
+							onClick={() => onOpenRecipe(editingTarget.row)}
+							className="w-full h-10 px-3.5 rounded-xl bg-[#f8fafc] dark:bg-[#16161c] hover:bg-black/5 dark:hover:bg-white/5 border border-[#d7dfe9] dark:border-[#2a2a32] text-[#475569] dark:text-[#a1a1aa] hover:text-[#2563eb] dark:hover:text-blue-400 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+						>
+							<BookOpen size={14} />
+							<span>조제법 보기</span>
+						</button>
 					)}
 
 					{/* 하단 2: 초기화 버튼 + 저장 (1:1 비율) */}

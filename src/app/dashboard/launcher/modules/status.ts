@@ -75,13 +75,19 @@ export const UNIFIED_STATUS_JS = `
             return { label: text || '기타', color: '#64748b', bg: '#f8fafc', border: '#e2e8f0' };
         };
 
+        const abortCtrl = new AbortController();
+        const onCancelAbort = () => { try { abortCtrl.abort(); } catch(e) {} };
+        if (cancelBtn) cancelBtn.addEventListener('click', onCancelAbort, { once: true });
+
         const fetchOneStatusStation = async (st) => {
             const maxRetries = 2;
             for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                if (cancelRequested) return { ok: false, rows: [] };
                 try {
                     const res = await fetch('/wms/stateManage/listAjax', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        signal: abortCtrl.signal,
                         body: new URLSearchParams({
                             riverId: 'R01',
                             siteId: st.value,
@@ -114,41 +120,49 @@ export const UNIFIED_STATUS_JS = `
                         };
                     }
                 } catch(e) {
+                    if (cancelRequested || (e && e.name === 'AbortError')) return { ok: false, rows: [] };
                     console.warn(st.name + ' (시도 ' + (attempt + 1) + '):', e);
                 }
-                if (attempt < maxRetries) await delay(400);
+                if (attempt < maxRetries && !cancelRequested) await delay(400);
             }
             return { ok: false, rows: [] };
         };
 
-        // 서버 세션 충돌 및 오류 방지를 위해 1개 측정소씩 순차 호출
+        // 서버 세션 섞임/누락 원천 차단을 위해 1개 측정소씩 완전 순차 호출
         const failedStations = [];
-        for (let i = 0; i < targetStations.length; i++) {
-            if (cancelRequested) break;
-            const st = targetStations[i];
-            progText.textContent = '[' + (i + 1) + '/' + targetStations.length + '] ' + st.name + ' 점검이력 조회 중...';
-            const result = await fetchOneStatusStation(st);
-            if (result.ok) {
-                allRecords = allRecords.concat(result.rows);
-            } else {
-                failedStations.push(st.name);
-            }
-            completed++;
-            const pct = Math.round((completed / targetStations.length) * 100);
-            progText.textContent = '[' + completed + '/' + targetStations.length + '] ' + st.name + ' 완료 (누적 ' + allRecords.length + '건)';
-            progPct.textContent = pct + '%';
-            progBar.style.width = pct + '%';
-            if (i < targetStations.length - 1 && !cancelRequested) {
-                await delay(120);
-            }
-        }
+        await runWithConcurrency(
+            targetStations,
+            async (st) => {
+                if (cancelRequested) return;
+                const result = await fetchOneStatusStation(st);
+                if (result.ok) {
+                    allRecords = allRecords.concat(result.rows);
+                } else {
+                    failedStations.push(st.name);
+                }
+                completed++;
+                const pct = Math.round((completed / targetStations.length) * 100);
+                progText.textContent = '[' + completed + '/' + targetStations.length + '] ' + st.name + ' 점검이력 수집 중... (누적 ' + allRecords.length + '건)';
+                progPct.textContent = pct + '%';
+                progBar.style.width = pct + '%';
+            },
+            1,
+            () => cancelRequested
+        );
 
+        if (cancelBtn) cancelBtn.removeEventListener('click', onCancelAbort);
         isRunning = false;
-            if (typeof setDateRangeLock === 'function') setDateRangeLock(false);
+        if (typeof setDateRangeLock === 'function') setDateRangeLock(false);
         if (cancelBtn) cancelBtn.style.display = 'none';
         runBtn.style.display = 'inline-flex';
         runBtn.disabled = false;
         runBtn.style.opacity = '1';
+
+        if (cancelRequested) {
+            progText.textContent = '⏹️ 작업이 중단되었습니다.';
+            setTimeout(() => { if (!isRunning && progBox) progBox.style.display = 'none'; }, 1200);
+            return;
+        }
 
         // 동일 측정소 내 중복 점검이력 제거 (사유/비고가 작성된 행 우선 유지)
         const dedupMap = new Map();

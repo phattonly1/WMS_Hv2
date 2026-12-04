@@ -2,7 +2,6 @@
 
 import {
 	ArrowLeft,
-	BookOpen,
 	ChevronRight,
 	Download,
 	FlaskConical,
@@ -349,7 +348,7 @@ export default function Reagents2026Page() {
 						</span>
 						<Link
 							href="/reagents/recipes"
-							className="px-2.5 py-1 rounded-lg text-[#64748b] dark:text-[#a1a1aa] hover:text-[#0f172a] dark:hover:text-white transition-colors"
+							className="hidden lg:pointer-fine:inline-block px-2.5 py-1 rounded-lg text-[#64748b] dark:text-[#a1a1aa] hover:text-[#0f172a] dark:hover:text-white transition-colors"
 						>
 							한글복사
 						</Link>
@@ -459,15 +458,6 @@ export default function Reagents2026Page() {
 												: rawVal || "입력"}
 										</span>
 									</button>
-									<button
-										type="button"
-										onClick={() => setRecipeRow(row)}
-										className="w-8 h-8 rounded-lg bg-[#f1f5f9] dark:bg-[#16161c] border border-[#d7dfe9] dark:border-[#2a2a32] flex items-center justify-center text-[#64748b] dark:text-[#a1a1aa] hover:text-[#2563eb] shrink-0 cursor-pointer"
-										title="조제법 보기"
-										aria-label="조제법 보기"
-									>
-										<BookOpen size={14} />
-									</button>
 								</div>
 							);
 						})
@@ -486,6 +476,7 @@ export default function Reagents2026Page() {
 				onClose={() => setEditingTarget(null)}
 				onSave={handleSaveCell}
 				savingCell={savingCell}
+				onOpenRecipe={setRecipeRow}
 			/>
 
 			<ReagentRecipeDetailModal

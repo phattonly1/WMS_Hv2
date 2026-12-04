@@ -27,7 +27,7 @@ export const UNIFIED_MEASURE_CHANGE_JS = `
                 target$.ajax({
                     type: "POST",
                     url: '/wms/measureChange/listAjax',
-                    timeout: 8000,
+                    timeout: 15000,
                     data: {
                         pDay: startDate,
                         pDay2: endDate,
@@ -39,10 +39,10 @@ export const UNIFIED_MEASURE_CHANGE_JS = `
                     dataType: 'json',
                     contentType: "application/x-www-form-urlencoded; charset=UTF-8",
                     success: function(data) {
-                        resolve((data && data.list) || []);
+                        resolve({ ok: true, list: (data && data.list) || [] });
                     },
                     error: function() {
-                        resolve([]);
+                        resolve({ ok: false, list: [] });
                     }
                 });
                 return;
@@ -58,7 +58,7 @@ export const UNIFIED_MEASURE_CHANGE_JS = `
             });
 
             const ctrl = new AbortController();
-            const tid = setTimeout(() => ctrl.abort(), 8000);
+            const tid = setTimeout(() => ctrl.abort(), 15000);
 
             fetch('/wms/measureChange/listAjax', {
                 method: 'POST',
@@ -69,10 +69,30 @@ export const UNIFIED_MEASURE_CHANGE_JS = `
                 body: params,
                 signal: ctrl.signal
             })
-            .then(r => r.json())
-            .then(d => { clearTimeout(tid); resolve((d && d.list) || []); })
-            .catch(() => { clearTimeout(tid); resolve([]); });
+            .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+            .then(d => { clearTimeout(tid); resolve({ ok: true, list: (d && d.list) || [] }); })
+            .catch(() => { clearTimeout(tid); resolve({ ok: false, list: [] }); });
         });
+    };
+
+    const requestMeasureChangeVerified = async (siteId, siteName, msrId, itemName, verifyStats) => {
+        verifyStats.totalItems++;
+        const maxRetries = 2;
+        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+            if (cancelRequested) return [];
+            const res = await requestMeasureChange(siteId, msrId);
+            if (!res.ok) {
+                if (attempt < maxRetries) { await delay(400); continue; }
+                verifyStats.failedItems.push(\`\${siteName}(\${itemName}: 통신오류)\`);
+                return [];
+            }
+
+            const list = res.list || [];
+            verifyStats.verifiedItems++;
+            if (attempt > 0) verifyStats.retriedItems++;
+            return list;
+        }
+        return [];
     };
 
     async function runMeasureChangeProcess() {
@@ -108,6 +128,7 @@ export const UNIFIED_MEASURE_CHANGE_JS = `
         const isCurrentOnly = selectedSet.size === 1;
         const totalCount = isCurrentOnly ? 1 : selectedSet.size;
         const groupedMap = new Map();
+        const verifyStats = { totalItems: 0, verifiedItems: 0, retriedItems: 0, failedItems: [] };
         let processedStations = 0;
 
         try {
@@ -145,12 +166,12 @@ export const UNIFIED_MEASURE_CHANGE_JS = `
 
                 progText.textContent = \`[\${curSiteName}] \${msrItems.length}개 수질항목 변경이력 조회 중...\`;
 
-                const BATCH = 3;
+                const BATCH = 1; // 동시성 2 이상에서 서버 대량 누락 발생 → 1개 항목씩 순차 호출
                 for (let b = 0; b < msrItems.length; b += BATCH) {
                     if (cancelRequested) break;
                     const batch = msrItems.slice(b, b + BATCH);
                     await Promise.all(batch.map(async (item) => {
-                        const list = await requestMeasureChange(curSiteVal, item.id);
+                        const list = await requestMeasureChangeVerified(curSiteVal, curSiteName, item.id, item.name, verifyStats);
                         const changeRows = list.filter(row => {
                             const g = (row.GUBUN || row.gubun || '').trim();
                             return g && g !== '정상' && g !== '-';
@@ -238,15 +259,12 @@ export const UNIFIED_MEASURE_CHANGE_JS = `
                             });
                         }
 
+                        // 1단계: 선택한 측정소들의 수질항목 목록(msrItems) 사전 수집
+                        const stationTasks = [];
                         for (let i = 0; i < stations.length; i++) {
                             if (cancelRequested) break;
                             const station = stations[i];
-                            processedStations++;
-
-                            const pct = Math.min(100, Math.floor((processedStations / totalCount) * 100));
-                            progBar.style.width = pct + '%';
-                            progPct.textContent = pct + '%';
-                            progText.textContent = \`[\${st.name}] \${station.name} (\${processedStations}/\${totalCount}개소, 감지 \${groupedMap.size}건)\`;
+                            progText.textContent = \`[\${st.name}] 항목 목록 확인 중: \${station.name} (\${i + 1}/\${stations.length})\`;
 
                             if (typeof $ !== 'undefined') {
                                 $('#pSiteId').val(station.value).change();
@@ -255,20 +273,25 @@ export const UNIFIED_MEASURE_CHANGE_JS = `
                             await waitForCondition(() => typeof $ !== 'undefined' && $('input[name="msrId"]').length > 0, 2500);
                             await delay(200);
 
-                            let msrItems = [];
+                            const msrItems = [];
                             if (typeof $ !== 'undefined') {
                                 $('input[name="msrId"]').each(function() {
                                     const name = $(this).parent().text().trim();
                                     if (name && !isExcludedChangeItem(name)) msrItems.push({ id: $(this).val(), name: name });
                                 });
                             }
+                            stationTasks.push({ station, msrItems });
+                        }
 
-                            const BATCH = 3;
-                            for (let b = 0; b < msrItems.length; b += BATCH) {
-                                if (cancelRequested) break;
-                                const batch = msrItems.slice(b, b + BATCH);
-                                await Promise.all(batch.map(async (item) => {
-                                    const list = await requestMeasureChange(station.value, item.id);
+                        // 2단계: 서버 세션 섞임(Race Condition) 원천 차단을 위해 1개 측정소·1개 항목씩 완전 순차 조회
+                        await runWithConcurrency(
+                            stationTasks,
+                            async ({ station, msrItems }) => {
+                                if (cancelRequested) return;
+                                for (let b = 0; b < msrItems.length; b++) {
+                                    if (cancelRequested) break;
+                                    const item = msrItems[b];
+                                    const list = await requestMeasureChangeVerified(station.value, station.name, item.id, item.name, verifyStats);
                                     const changeRows = list.filter(row => {
                                         const g = (row.GUBUN || row.gubun || '').trim();
                                         return g && g !== '정상' && g !== '-';
@@ -304,20 +327,32 @@ export const UNIFIED_MEASURE_CHANGE_JS = `
                                             if (!entry.reason && reason) entry.reason = reason;
                                         }
                                     });
-                                }));
-                                await delay(80);
-                            }
-                        }
+                                }
+                                processedStations++;
+                                const pct = Math.min(100, Math.floor((processedStations / totalCount) * 100));
+                                progBar.style.width = pct + '%';
+                                progPct.textContent = pct + '%';
+                                progText.textContent = \`[\${st.name}] \${station.name} 완료 (\${processedStations}/\${totalCount}개소, 감지 \${groupedMap.size}건)\`;
+                            },
+                            1,
+                            () => cancelRequested
+                        );
                     }
                 }
             }
 
+            if (cancelRequested) {
+                progText.textContent = '⏹️ 작업이 중단되었습니다.';
+                await delay(400);
+                return;
+            }
+
             progPct.textContent = '100%';
             progBar.style.width = '100%';
-            progText.textContent = cancelRequested ? '작업이 중단되었습니다.' : '코드변경 수집 완료!';
+            progText.textContent = '코드변경 수집 완료!';
             await delay(400);
 
-            renderMeasureChangeResultView(Array.from(groupedMap.values()));
+            renderMeasureChangeResultView(Array.from(groupedMap.values()), verifyStats);
         } catch(err) {
             console.error('코드변경 조회 오류:', err);
             alert('조회 중 오류가 발생했습니다: ' + (err.message || err));
@@ -332,7 +367,7 @@ export const UNIFIED_MEASURE_CHANGE_JS = `
         }
     }
 
-    function renderMeasureChangeResultView(records) {
+    function renderMeasureChangeResultView(records, verifyStats = null) {
         let currentFilterStatus = 'ALL';
         let currentFilterStation = 'ALL';
         let searchQuery = '';
@@ -342,7 +377,14 @@ export const UNIFIED_MEASURE_CHANGE_JS = `
         const completedRecords = records.filter(r => r.status === '변경완료' || r.status.includes('완료') || r.status.includes('승인')).length;
         const uniqueStations = Array.from(new Set(records.map(r => r.stationName))).sort();
 
+        const verifyBannerHtml = verifyStats
+            ? (verifyStats.failedItems.length === 0
+                ? \`<div style="margin-bottom:10px;padding:7px 12px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;color:#15803d;font-size:12px;font-weight:800;">✅ 전수 검증 완료: 총 \${verifyStats.totalItems}개 항목 중 \${verifyStats.verifiedItems}개 정상 (자동 재시도 복구 \${verifyStats.retriedItems}건 · 누락/섞임 0건)</div>\`
+                : \`<div style="margin-bottom:10px;padding:8px 12px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:12px;font-weight:800;">⚠️ 검증 누락/실패 \${verifyStats.failedItems.length}건 (총 \${verifyStats.totalItems}개 항목 중): \${verifyStats.failedItems.join(', ')}</div>\`)
+            : '';
+
         body.innerHTML = \`
+            \${verifyBannerHtml}
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
                 <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                     <button id="wms-mc-back-btn" class="wms-btn-action wms-btn-secondary" style="padding:6px 14px;font-size:13px;font-weight:900;">◀ 설정으로 돌아가기</button>

@@ -168,24 +168,99 @@ export const LAUNCHER_UTILS_JS = `
         };
     };
 
-    // 런처 모달 좌측 도킹 토글 (팝업과 나란히 진행사항 확인용)
+    // 런처 모달 좌측 컴팩트 도킹 토글 (팝업과 나란히 진행사항만 깔끔하게 표시)
     const setLauncherSideBySide = (active) => {
         const modalEl = document.getElementById('wms-instant-modal');
         const cardEl = document.getElementById('wms-instant-card');
         if (!modalEl || !cardEl) return;
+
+        const tabBar = cardEl.querySelector('.wms-main-tab-bar');
+        const themeBtn = document.getElementById('wms-theme-toggle-btn');
+        const mainGrid = document.getElementById('wms-main-content-grid');
+        const footer = document.getElementById('wms-modal-footer');
+        const progBox = document.getElementById('wms-progress-box');
+        const progTrack = progBox ? progBox.querySelector('.wms-prog-track') : null;
+        const progText = document.getElementById('wms-prog-text');
+        const cancelBtn = document.getElementById('wms-cancel-run-btn');
+        const btnWrap = cancelBtn ? cancelBtn.parentElement : null;
+
         if (active) {
             modalEl.style.justifyContent = 'flex-start';
             modalEl.style.paddingLeft = '16px';
             cardEl.style.transition = 'width 0.2s ease, max-width 0.2s ease';
-            cardEl.style.width = '520px';
-            cardEl.style.maxWidth = '42vw';
-            cardEl.style.minWidth = '400px';
+            cardEl.style.width = '380px';
+            cardEl.style.maxWidth = '92vw';
+            cardEl.style.minWidth = '320px';
+            cardEl.style.height = 'auto';
+            cardEl.style.minHeight = '0';
+            cardEl.style.maxHeight = 'none';
+
+            if (tabBar) tabBar.style.display = 'none';
+            if (themeBtn) themeBtn.style.display = 'none';
+            if (mainGrid) mainGrid.style.display = 'none';
+            if (footer) {
+                footer.style.flexDirection = 'column';
+                footer.style.alignItems = 'stretch';
+                footer.style.borderTop = 'none';
+                footer.style.paddingTop = '4px';
+                footer.style.gap = '12px';
+            }
+            if (progBox) {
+                progBox.style.flexWrap = 'wrap';
+                progBox.style.gap = '8px';
+            }
+            if (progTrack) progTrack.style.flex = '1 1 100%';
+            if (progText) {
+                progText.style.minWidth = '0';
+                progText.style.flex = '1';
+                progText.style.fontSize = '12.5px';
+            }
+            if (btnWrap) {
+                btnWrap.style.marginLeft = '0';
+                btnWrap.style.width = '100%';
+            }
+            if (cancelBtn) {
+                cancelBtn.style.width = '100%';
+                cancelBtn.style.justifyContent = 'center';
+            }
         } else {
             modalEl.style.justifyContent = 'center';
             modalEl.style.paddingLeft = '0';
             cardEl.style.width = '96vw';
             cardEl.style.maxWidth = '1600px';
             cardEl.style.minWidth = '';
+            cardEl.style.height = '90vh';
+            cardEl.style.minHeight = '720px';
+            cardEl.style.maxHeight = '960px';
+
+            if (tabBar) tabBar.style.display = 'flex';
+            if (themeBtn) themeBtn.style.display = 'inline-flex';
+            if (mainGrid) mainGrid.style.display = 'grid';
+            if (footer) {
+                footer.style.flexDirection = 'row';
+                footer.style.alignItems = 'center';
+                footer.style.borderTop = '1px solid #e9eff6';
+                footer.style.paddingTop = '12px';
+                footer.style.gap = '12px';
+            }
+            if (progBox) {
+                progBox.style.flexWrap = 'nowrap';
+                progBox.style.gap = '12px';
+            }
+            if (progTrack) progTrack.style.flex = '1';
+            if (progText) {
+                progText.style.minWidth = '240px';
+                progText.style.flex = '';
+                progText.style.fontSize = '13px';
+            }
+            if (btnWrap) {
+                btnWrap.style.marginLeft = 'auto';
+                btnWrap.style.width = '';
+            }
+            if (cancelBtn) {
+                cancelBtn.style.width = '';
+                cancelBtn.style.justifyContent = '';
+            }
         }
     };
 
@@ -195,7 +270,7 @@ export const LAUNCHER_UTILS_JS = `
         const availH = (window.screen && window.screen.availHeight) || window.screen.height || 1080;
         const availLeft = (window.screen && window.screen.availLeft) || 0;
         const availTop = (window.screen && window.screen.availTop) || 0;
-        const launcherReserve = Math.min(550, Math.floor(availW * 0.32));
+        const launcherReserve = Math.min(410, Math.floor(availW * 0.25));
         const width = Math.min(preferredWidth, Math.max(760, availW - launcherReserve - 24));
         const height = Math.min(preferredHeight, Math.max(640, availH - 60));
         const left = availLeft + Math.max(0, availW - width - 12);

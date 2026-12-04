@@ -2,10 +2,10 @@
 
 import {
 	ArrowLeft,
-	BookOpen,
 	ChevronRight,
 	Download,
 	FlaskConical,
+	Lock,
 	Plus,
 } from "lucide-react";
 import Link from "next/link";
@@ -35,6 +35,9 @@ import {
 	SUMMARY_SHEET_ID,
 } from "./constants";
 import { downloadStyledReagentXlsx } from "./utils/exportReagentXlsx";
+
+const IS_LOCKED_2025 = true;
+const LOCKED_MESSAGE = "2025년 데이터는 마감되어 수정할 수 없습니다.";
 
 export default function ReagentsPage() {
 	const {
@@ -238,6 +241,10 @@ export default function ReagentsPage() {
 
 	// 모바일 및 데스크톱 셀 입력 모달 오픈
 	const handleOpenCellModal = (row: ReagentRowSpec, person: ReagentPerson) => {
+		if (IS_LOCKED_2025) {
+			toast.info(LOCKED_MESSAGE);
+			return;
+		}
 		if (isSummaryView) {
 			toast.info(
 				"누적 합계 뷰에서는 직접 수정할 수 없습니다. 좌측에서 주문 회차를 선택해주세요.",
@@ -257,6 +264,10 @@ export default function ReagentsPage() {
 		nextValue: string,
 		totalL: number,
 	) => {
+		if (IS_LOCKED_2025) {
+			toast.info(LOCKED_MESSAGE);
+			return;
+		}
 		const activeTargetSheet = currentSheet ?? sheets[sheets.length - 1];
 		if (!activeTargetSheet) return;
 		setSavingCell(true);
@@ -370,7 +381,7 @@ export default function ReagentsPage() {
 	);
 
 	const startHoldNoOrder = (person: ReagentPerson) => {
-		if (savingCell) return;
+		if (IS_LOCKED_2025 || savingCell) return;
 		setIsHoldingNoOrder(true);
 		noOrderHoldTimerRef.current = setTimeout(() => {
 			setIsHoldingNoOrder(false);
@@ -397,6 +408,10 @@ export default function ReagentsPage() {
 
 	// 새 회차 모달 열기 (데스크톱)
 	const handleOpenNewSheetModal = () => {
+		if (IS_LOCKED_2025) {
+			toast.info(LOCKED_MESSAGE);
+			return;
+		}
 		setEditingSheetId(undefined);
 		const nextNum = sheets.length + 1;
 		setSheetTitle(`${nextNum}차 시약 주문`);
@@ -407,6 +422,10 @@ export default function ReagentsPage() {
 
 	// 현재 회차 정보 수정 모달 열기 (데스크톱)
 	const handleOpenEditSheetModal = () => {
+		if (IS_LOCKED_2025) {
+			toast.info(LOCKED_MESSAGE);
+			return;
+		}
 		if (!currentSheet) return;
 		setEditingSheetId(currentSheet.id);
 		setSheetTitle(currentSheet.title);
@@ -420,6 +439,10 @@ export default function ReagentsPage() {
 	};
 
 	const handleSaveSheetMeta = async () => {
+		if (IS_LOCKED_2025) {
+			toast.info(LOCKED_MESSAGE);
+			return;
+		}
 		if (!sheetTitle.trim()) {
 			toast.error("회차 이름을 입력해주세요.");
 			return;
@@ -449,6 +472,10 @@ export default function ReagentsPage() {
 	};
 
 	const handleDeleteCurrentSheet = async () => {
+		if (IS_LOCKED_2025) {
+			toast.info(LOCKED_MESSAGE);
+			return;
+		}
 		if (!currentSheet) return;
 		if (
 			!confirm(
@@ -572,7 +599,7 @@ export default function ReagentsPage() {
 						</Link>
 						<Link
 							href="/reagents/recipes"
-							className="px-2.5 py-1 rounded-lg text-[#64748b] dark:text-[#a1a1aa] hover:text-[#0f172a] dark:hover:text-white transition-colors"
+							className="hidden lg:pointer-fine:inline-block px-2.5 py-1 rounded-lg text-[#64748b] dark:text-[#a1a1aa] hover:text-[#0f172a] dark:hover:text-white transition-colors"
 						>
 							한글복사
 						</Link>
@@ -590,14 +617,21 @@ export default function ReagentsPage() {
 						<span>엑셀 저장</span>
 					</button>
 
-					<button
-						type="button"
-						onClick={handleOpenNewSheetModal}
-						className="hidden lg:flex h-8 px-3 rounded-lg bg-[#2563eb] hover:bg-[#2563eb] text-white font-bold text-xs items-center gap-1.5 transition-all shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] active:scale-95 whitespace-nowrap shrink-0 cursor-pointer"
-					>
-						<Plus size={14} strokeWidth={2.5} />
-						<span>새 회차 추가</span>
-					</button>
+					{IS_LOCKED_2025 ? (
+						<span className="hidden lg:inline-flex h-8 px-2.5 rounded-lg bg-[#f1f5f9] dark:bg-[#16161c] border border-[#d7dfe9] dark:border-[#2a2a32] text-[#64748b] dark:text-[#a1a1aa] font-bold text-xs items-center gap-1.5 whitespace-nowrap shrink-0">
+							<Lock size={13} />
+							<span>25년 마감</span>
+						</span>
+					) : (
+						<button
+							type="button"
+							onClick={handleOpenNewSheetModal}
+							className="hidden lg:flex h-8 px-3 rounded-lg bg-[#2563eb] hover:bg-[#2563eb] text-white font-bold text-xs items-center gap-1.5 transition-all shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] active:scale-95 whitespace-nowrap shrink-0 cursor-pointer"
+						>
+							<Plus size={14} strokeWidth={2.5} />
+							<span>새 회차 추가</span>
+						</button>
+					)}
 				</div>
 			</header>
 
@@ -757,57 +791,41 @@ export default function ReagentsPage() {
 																parsed.total > 0 && totalBottles > 1;
 
 															return (
-																<div
+																<button
 																	key={row.id}
-																	className={`relative min-h-[72px] rounded-xl bg-white dark:bg-[#111115] border shadow-2xs min-w-0 ${
+																	type="button"
+																	onClick={() =>
+																		handleOpenCellModal(row, mobilePerson)
+																	}
+																	className={`min-h-[72px] rounded-xl bg-white dark:bg-[#111115] border shadow-2xs min-w-0 w-full px-1.5 py-2 flex flex-col items-center justify-center gap-1 text-center transition-all active:scale-95 cursor-pointer ${
 																		parsed.total > 0
 																			? "border-blue-500/40 dark:border-blue-500/40"
 																			: "border-[#d7dfe9]/80 dark:border-[#2a2a32]"
 																	}`}
 																>
-																	<button
-																		type="button"
-																		onClick={() =>
-																			handleOpenCellModal(row, mobilePerson)
-																		}
-																		className="w-full h-full px-1.5 py-2 flex flex-col items-center justify-center gap-1 text-center transition-all active:scale-95 cursor-pointer min-w-0"
-																	>
-																		<span className="text-xs font-bold text-[#0f172a] dark:text-white tracking-tight truncate w-full pr-4">
-																			{mainName}
-																		</span>
+																	<span className="text-xs font-bold text-[#0f172a] dark:text-white tracking-tight truncate w-full">
+																		{mainName}
+																	</span>
 
-																		<div className="flex flex-col items-center justify-center gap-0.5 min-w-0 w-full">
-																			<span
-																				className={`tabular-nums leading-none shrink-0 ${
-																					parsed.total > 0
-																						? "text-base font-black text-blue-600 dark:text-blue-400"
-																						: "text-sm font-bold text-[#64748b] dark:text-[#64748b]"
-																				}`}
-																			>
-																				{parsed.total}L
+																	<div className="flex flex-col items-center justify-center gap-0.5 min-w-0 w-full">
+																		<span
+																			className={`tabular-nums leading-none shrink-0 ${
+																				parsed.total > 0
+																					? "text-base font-black text-blue-600 dark:text-blue-400"
+																					: "text-sm font-bold text-[#64748b] dark:text-[#64748b]"
+																			}`}
+																		>
+																			{parsed.total}L
+																		</span>
+																		{showBreakdown && (
+																			<span className="text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded-md bg-black/5 dark:bg-white/5 text-[#64748b] dark:text-[#a1a1aa] leading-none truncate max-w-full">
+																				{parsed.breakdownText
+																					.replace(/\s*×\s*/g, "×")
+																					.replace(/개/g, "")}
 																			</span>
-																			{showBreakdown && (
-																				<span className="text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded-md bg-black/5 dark:bg-white/5 text-[#64748b] dark:text-[#a1a1aa] leading-none truncate max-w-full">
-																					{parsed.breakdownText
-																						.replace(/\s*×\s*/g, "×")
-																						.replace(/개/g, "")}
-																				</span>
-																			)}
-																		</div>
-																	</button>
-																	<button
-																		type="button"
-																		onClick={(e) => {
-																			e.stopPropagation();
-																			setRecipeRow(row);
-																		}}
-																		className="absolute top-1 right-1 w-6 h-6 rounded-md flex items-center justify-center text-[#94a3b8] hover:text-[#2563eb] hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
-																		title="조제법 보기"
-																		aria-label="조제법 보기"
-																	>
-																		<BookOpen size={12} />
-																	</button>
-																</div>
+																		)}
+																	</div>
+																</button>
 															);
 														})}
 													</div>
@@ -819,33 +837,35 @@ export default function ReagentsPage() {
 							})}
 
 							{/* 이번 회차 주문 없음 (2초 꾹 누르기) */}
-							<button
-								type="button"
-								disabled={savingCell}
-								onPointerDown={() => startHoldNoOrder(mobilePerson)}
-								onPointerUp={cancelHoldNoOrder}
-								onPointerLeave={cancelHoldNoOrder}
-								onPointerCancel={cancelHoldNoOrder}
-								onContextMenu={(e) => e.preventDefault()}
-								className="relative overflow-hidden w-full py-2.5 rounded-2xl bg-[#f1f5f9] dark:bg-[#16161c] border border-[#d7dfe9] dark:border-[#2a2a32] text-xs font-bold text-[#64748b] dark:text-[#a1a1aa] transition-colors disabled:opacity-50 cursor-pointer select-none touch-none"
-							>
-								<span
-									className={`absolute inset-y-0 left-0 bg-rose-500/20 dark:bg-rose-500/30 pointer-events-none ${
-										isHoldingNoOrder
-											? "w-full transition-[width] duration-[2000ms] ease-linear"
-											: "w-0 transition-[width] duration-150 ease-out"
-									}`}
-								/>
-								<span
-									className={`relative z-10 ${
-										isHoldingNoOrder ? "text-rose-600 dark:text-rose-400" : ""
-									}`}
+							{!IS_LOCKED_2025 && (
+								<button
+									type="button"
+									disabled={savingCell}
+									onPointerDown={() => startHoldNoOrder(mobilePerson)}
+									onPointerUp={cancelHoldNoOrder}
+									onPointerLeave={cancelHoldNoOrder}
+									onPointerCancel={cancelHoldNoOrder}
+									onContextMenu={(e) => e.preventDefault()}
+									className="relative overflow-hidden w-full py-2.5 rounded-2xl bg-[#f1f5f9] dark:bg-[#16161c] border border-[#d7dfe9] dark:border-[#2a2a32] text-xs font-bold text-[#64748b] dark:text-[#a1a1aa] transition-colors disabled:opacity-50 cursor-pointer select-none touch-none"
 								>
-									{isHoldingNoOrder
-										? "계속 누르고 있으세요..."
-										: "이번 회차 주문 없음 (2초 꾹 누르기)"}
-								</span>
-							</button>
+									<span
+										className={`absolute inset-y-0 left-0 bg-rose-500/20 dark:bg-rose-500/30 pointer-events-none ${
+											isHoldingNoOrder
+												? "w-full transition-[width] duration-[2000ms] ease-linear"
+												: "w-0 transition-[width] duration-150 ease-out"
+										}`}
+									/>
+									<span
+										className={`relative z-10 ${
+											isHoldingNoOrder ? "text-rose-600 dark:text-rose-400" : ""
+										}`}
+									>
+										{isHoldingNoOrder
+											? "계속 누르고 있으세요..."
+											: "이번 회차 주문 없음 (2초 꾹 누르기)"}
+									</span>
+								</button>
+							)}
 						</div>
 					)}
 				</main>
@@ -880,6 +900,7 @@ export default function ReagentsPage() {
 				onClose={() => setEditingTarget(null)}
 				onSave={handleSaveCell}
 				savingCell={savingCell}
+				onOpenRecipe={setRecipeRow}
 			/>
 
 			{/* 시약 조제법 상세 모달 */}
