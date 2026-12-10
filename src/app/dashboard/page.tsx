@@ -132,6 +132,7 @@ export default function DashboardPage() {
 											alt={item.title}
 											width={80}
 											height={80}
+											loading="eager"
 											className="w-16 h-16 md:w-20 md:h-20 object-contain drop-shadow-2xl select-none"
 										/>
 									</div>
@@ -161,6 +162,7 @@ export default function DashboardPage() {
 											alt={item.title}
 											width={80}
 											height={80}
+											loading="eager"
 											className="w-16 h-16 md:w-20 md:h-20 object-contain drop-shadow-2xl select-none"
 										/>
 									</div>

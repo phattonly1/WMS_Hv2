@@ -136,6 +136,8 @@ export function StationSummaryTab({ stations }: StationSummaryTabProps) {
 			bio: { total: 0, manufacturers: {} },
 			algae: { total: 0, manufacturers: {} },
 			vocs: { total: 0, manufacturers: {} },
+			hm: { total: 0, manufacturers: {} },
+			phenol: { total: 0, manufacturers: {} },
 		};
 
 		const modelToMan: Record<string, string> = {};
@@ -180,6 +182,8 @@ export function StationSummaryTab({ stations }: StationSummaryTabProps) {
 					else if (upper.includes("ALGAE") || upper.includes("TRILUX"))
 						catKey = "algae";
 					else if (upper.includes("CLARUS")) catKey = "vocs";
+					else if (upper.includes("OVA-7100")) catKey = "hm";
+					else if (upper.includes("MONILYZER-PHENOL")) catKey = "phenol";
 
 					if (catKey) {
 						const targetStat = catStats[catKey];
@@ -246,6 +250,16 @@ export function StationSummaryTab({ stations }: StationSummaryTabProps) {
 			key: "vocs",
 			label: "VOCs",
 			bg: "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20",
+		},
+		{
+			key: "hm",
+			label: "중금속",
+			bg: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20",
+		},
+		{
+			key: "phenol",
+			label: "페놀",
+			bg: "bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/20",
 		},
 	];
 

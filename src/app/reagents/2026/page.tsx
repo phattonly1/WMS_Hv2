@@ -347,10 +347,10 @@ export default function Reagents2026Page() {
 							26년
 						</span>
 						<Link
-							href="/reagents/recipes"
-							className="hidden lg:pointer-fine:inline-block px-2.5 py-1 rounded-lg text-[#64748b] dark:text-[#a1a1aa] hover:text-[#0f172a] dark:hover:text-white transition-colors"
+							href="/reagents/usage"
+							className="px-2.5 py-1 rounded-lg text-[#64748b] dark:text-[#a1a1aa] hover:text-[#0f172a] dark:hover:text-white transition-colors"
 						>
-							한글복사
+							사용량·제조법
 						</Link>
 					</div>
 					<ThemeToggle />
