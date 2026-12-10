@@ -263,7 +263,7 @@ async function loadRollingCacheFromStorage(): Promise<NierRollingCachePayload | 
 		);
 		if (!res.ok) return cachedRollingState;
 		const parsed = (await res.json()) as NierRollingCachePayload;
-		if (parsed && parsed.stations && typeof parsed.stations === "object") {
+		if (parsed?.stations && typeof parsed.stations === "object") {
 			cachedRollingState = parsed;
 			return parsed;
 		}

@@ -427,7 +427,7 @@ export const generateUnifiedLauncherScript = (defaultTab?: string): string => {
                         <div style="display:flex;align-items:center;gap:8px;white-space:nowrap;">
                             <span style="font-size:14px;font-weight:900;color:#0f172a;">대상 측정소 선택 (7개 조별)</span>
                             <span id="wms-selected-count" style="font-size:12.5px;font-weight:800;color:\${isPollutionAction ? '#e11d48' : '#1d4ed8'};">
-                                \${isPollutionAction ? "전체 측정소 전수 자동 취합" : (selectedSet.size + ' / ' + (isJournalCopy ? "1개소 (단일선택)" : (isSmallMonthly ? "20개소 (소규모망)" : "43개소")))}
+                                \${isPollutionAction ? "전체 측정소 전수 자동 취합" : (selectedSet.size + ' / ' + (isJournalCopy ? "1개소 (단일선택)" : (isSmallMonthly ? (SMALL_STATIONS.length + "개소 (소규모망)") : (ALL_STATIONS.length + "개소"))))}
                             </span>
                         </div>
                         <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end;">\${stationButtonsHtml}</div>

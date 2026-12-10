@@ -8,7 +8,6 @@ import {
 	SMALL_STATION_ORDER_NAMES,
 } from "@/app/map/stations/stationOrder";
 
-export { NATIONAL_STATION_ORDER_NAMES, SMALL_STATION_ORDER_NAMES };
 
 export interface StationInfo {
 	name: string;
@@ -19,7 +18,7 @@ export interface StationInfo {
 	label?: string;
 }
 
-export const WMS_NATIONAL_STATIONS: StationInfo[] = [
+const WMS_NATIONAL_STATIONS: StationInfo[] = [
 	{ name: "평창강", value: "S01007", typeCode: "1", teamId: "3" },
 	{ name: "단양", value: "S01018", typeCode: "1", teamId: "1" },
 	{ name: "충주", value: "S01014", typeCode: "1", teamId: "1" },
@@ -45,7 +44,7 @@ export const WMS_NATIONAL_STATIONS: StationInfo[] = [
 	{ name: "미산", value: "S01016", typeCode: "1", teamId: "7" },
 ];
 
-export const WMS_SMALL_STATIONS: StationInfo[] = [
+const WMS_SMALL_STATIONS: StationInfo[] = [
 	{ name: "대가리천", value: "S01034", typeCode: "3", teamId: "3" },
 	{ name: "장평천", value: "S01033", typeCode: "3", teamId: "3" },
 	{ name: "동진천", value: "S01036", typeCode: "3", teamId: "5" },
@@ -68,11 +67,6 @@ export const WMS_SMALL_STATIONS: StationInfo[] = [
 	{ name: "황구지천", value: "S01042", typeCode: "3", teamId: "6" },
 ];
 
-export const ALL_STATIONS: StationInfo[] = [
-	...WMS_NATIONAL_STATIONS,
-	...WMS_SMALL_STATIONS,
-];
-
 interface TeamStationInfo {
 	name: string;
 	value: string;
@@ -87,7 +81,7 @@ export interface TeamGroup {
 	small: TeamStationInfo[];
 }
 
-export const INSPECTION_TEAMS: TeamGroup[] = [
+const INSPECTION_TEAMS: TeamGroup[] = [
 	{
 		team: "1조",
 		baseNat: [

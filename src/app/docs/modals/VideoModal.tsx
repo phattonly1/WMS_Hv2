@@ -2,7 +2,7 @@
 
 import { Download, Film, PlayCircle, QrCode, Video } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Modal } from "@/components/ui/modal";
 import { matchChosung } from "@/utils/hangul";
@@ -13,12 +13,24 @@ interface VideoModalProps {
 	isOpen: boolean;
 	onClose: () => void;
 	sharedSearchQuery?: string;
+	initialCategory?: string | null;
+}
+
+function resolveCategoryParam(param?: string | null): string | null {
+	if (!param) return null;
+	const trimmed = param.trim();
+	if (/^\d+$/.test(trimmed)) {
+		const idx = Number.parseInt(trimmed, 10) - 1;
+		return VIDEO_CATEGORIES[idx] ?? null;
+	}
+	return VIDEO_CATEGORIES.includes(trimmed) ? trimmed : null;
 }
 
 export default function VideoModal({
 	isOpen,
 	onClose,
 	sharedSearchQuery = "",
+	initialCategory = null,
 }: VideoModalProps) {
 	const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 	const [selectedVideo, setSelectedVideo] = useState<
@@ -27,15 +39,54 @@ export default function VideoModal({
 	const [isQROpen, setIsQROpen] = useState<boolean>(false);
 	const qrRef = useRef<HTMLDivElement>(null);
 
+	const openCategory = (cat: string) => {
+		const videos = VIDEO_DATA.filter((v) => v.category === cat);
+		setSelectedCategory(cat);
+		if (videos.length === 1) {
+			setSelectedVideo(videos[0] ?? null);
+		} else {
+			setSelectedVideo(null);
+		}
+	};
+
+	useEffect(() => {
+		if (!isOpen) return;
+		const resolved = resolveCategoryParam(initialCategory);
+		if (resolved) {
+			const videos = VIDEO_DATA.filter((v) => v.category === resolved);
+			setSelectedCategory(resolved);
+			setSelectedVideo(videos.length === 1 ? (videos[0] ?? null) : null);
+		}
+	}, [isOpen, initialCategory]);
+
+	const activeQrCategory = selectedCategory ?? selectedVideo?.category ?? null;
+	const activeQrCategoryIndex = activeQrCategory
+		? VIDEO_CATEGORIES.indexOf(activeQrCategory) + 1
+		: 0;
+
 	const origin =
 		typeof window !== "undefined" &&
 		window.location.hostname !== "localhost" &&
 		window.location.hostname !== "127.0.0.1"
 			? window.location.origin
 			: process.env.NEXT_PUBLIC_APP_URL || "https://wmshv2.vercel.app";
-	const qrUrl =
-		process.env.NEXT_PUBLIC_QR_GATE_URL ||
-		`${origin}/docs?modal=video&quicklink=true`;
+
+	const qrUrl = useMemo(() => {
+		const base =
+			process.env.NEXT_PUBLIC_QR_GATE_URL ||
+			`${origin}/docs?modal=video&quicklink=true`;
+		if (activeQrCategoryIndex > 0) {
+			try {
+				const url = new URL(base);
+				url.searchParams.set("cat", String(activeQrCategoryIndex));
+				return url.toString();
+			} catch {
+				const sep = base.includes("?") ? "&" : "?";
+				return `${base}${sep}cat=${activeQrCategoryIndex}`;
+			}
+		}
+		return base;
+	}, [origin, activeQrCategoryIndex]);
 
 	const downloadQR = () => {
 		if (!qrRef.current) return;
@@ -63,20 +114,24 @@ export default function VideoModal({
 			ctx.drawImage(img, padding, padding);
 
 			// 하단 라벨 그리기
+			const qrLabel = activeQrCategory || "동영상 매뉴얼 바로가기";
 			ctx.fillStyle = "#09090b";
 			ctx.font =
 				"bold 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
 			ctx.textAlign = "center";
 			ctx.textBaseline = "middle";
 			ctx.fillText(
-				"동영상 매뉴얼 바로가기",
+				qrLabel,
 				canvas.width / 2,
 				img.height + padding * 1.5 + textHeight / 2,
 			);
 
 			const pngFile = canvas.toDataURL("image/png");
 			const downloadLink = document.createElement("a");
-			downloadLink.download = "QR_동영상_매뉴얼.png";
+			const safeFileName = activeQrCategory
+				? `QR_${activeQrCategory.replace(/[\\/:*?"<>|]/g, "_")}.png`
+				: "QR_동영상_매뉴얼.png";
+			downloadLink.download = safeFileName;
 			downloadLink.href = pngFile;
 			downloadLink.click();
 			toast.success("QR 코드 이미지 저장 완료");
@@ -124,7 +179,7 @@ export default function VideoModal({
 			}
 			subtitle={
 				isQROpen
-					? "동영상 매뉴얼"
+					? activeQrCategory || "동영상 매뉴얼"
 					: (selectedVideo?.category ??
 						(isSearching
 							? `${filteredVideos.length}건`
@@ -148,7 +203,11 @@ export default function VideoModal({
 						<button
 							type="button"
 							onClick={() => setIsQROpen(true)}
-							title="동영상 매뉴얼 QR 코드 발급"
+							title={
+								activeQrCategory
+									? `${activeQrCategory} QR 코드 발급`
+									: "동영상 매뉴얼 QR 코드 발급"
+							}
 							className="h-6 px-1.5 rounded-lg bg-[#f1f5f9] dark:bg-[#16161c] hover:bg-black/5 dark:hover:bg-white/10 border border-[#d7dfe9] dark:border-[#2a2a32] text-[#64748b] dark:text-[#a1a1aa] hover:text-[#0f172a] dark:hover:text-white flex items-center gap-1 text-[11px] font-bold active:scale-95 transition-all cursor-pointer"
 						>
 							<QrCode size={12} className="text-blue-600 dark:text-blue-400" />
@@ -161,7 +220,17 @@ export default function VideoModal({
 				isQROpen
 					? () => setIsQROpen(false)
 					: selectedVideo
-						? () => setSelectedVideo(null)
+						? () => {
+								const categoryCount = selectedVideo.category
+									? VIDEO_DATA.filter(
+											(v) => v.category === selectedVideo.category,
+										).length
+									: 0;
+								setSelectedVideo(null);
+								if (categoryCount <= 1) {
+									setSelectedCategory(null);
+								}
+							}
 						: selectedCategory
 							? () => setSelectedCategory(null)
 							: undefined
@@ -184,7 +253,9 @@ export default function VideoModal({
 					</div>
 
 					<p className="text-[11px] text-[#64748b] dark:text-[#64748b] break-keep">
-						스캔 시 동영상 매뉴얼 즉시 오픈
+						{activeQrCategory
+							? `스캔 시 '${activeQrCategory}' 바로 오픈`
+							: "스캔 시 동영상 매뉴얼 즉시 오픈"}
 					</p>
 
 					<div className="flex gap-2 pt-1">
@@ -319,7 +390,7 @@ export default function VideoModal({
 									<button
 										key={cat}
 										type="button"
-										onClick={() => setSelectedCategory(cat)}
+										onClick={() => openCategory(cat)}
 										className="group px-3 py-2.5 rounded-xl bg-[#f8fafc] dark:bg-[#16161c] border border-[#d7dfe9] dark:border-[#2a2a32] hover:border-blue-500/40 text-left transition-all active:scale-[0.98] flex items-center justify-between gap-2 shadow-xs hover:shadow-md cursor-pointer"
 									>
 										<div className="flex items-baseline gap-1.5 min-w-0">

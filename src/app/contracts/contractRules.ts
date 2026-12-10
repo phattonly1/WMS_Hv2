@@ -11,7 +11,7 @@ export type ProcessActor =
 	| "조달청"
 	| "업체";
 
-export type AccountingStage =
+type AccountingStage =
 	| "품의"
 	| "품의(구매요청)"
 	| "품의(계약품의)"
@@ -20,9 +20,9 @@ export type AccountingStage =
 	| "자금집행"
 	| "품의·원인·결의"
 	| "결의·집행";
-export type ProcessStepStatus = "active" | "conditional" | "skipped";
+type ProcessStepStatus = "active" | "conditional" | "skipped";
 
-export interface ProcessStep {
+interface ProcessStep {
 	stepNo: number;
 	actor: ProcessActor;
 	action: string;

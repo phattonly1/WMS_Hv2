@@ -3,7 +3,7 @@
  * WMS 수질 분석 대상 외 보조/부대장비/기상/생물감시 센서 제외 키워드 표준화 모듈
  */
 
-export const WMS_EXCLUDE_ITEMS = [
+const WMS_EXCLUDE_ITEMS = [
 	// 1. 기상 및 수문 항목
 	"강수량",
 	"강우량",

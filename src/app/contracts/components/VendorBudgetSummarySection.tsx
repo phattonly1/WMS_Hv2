@@ -14,8 +14,8 @@ import {
 	resolveUnitPrice,
 } from "../types";
 
-export type VendorExecStatus = "미정" | "계획" | "계약진행" | "지출중" | "완료";
-export type BundleSlot = "none" | "b1" | "b2" | "b3";
+type VendorExecStatus = "미정" | "계획" | "계약진행" | "지출중" | "완료";
+type BundleSlot = "none" | "b1" | "b2" | "b3";
 
 export interface VendorBudgetEntry {
 	status: VendorExecStatus;

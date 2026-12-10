@@ -1,17 +1,32 @@
 "use server";
 
 import crypto from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 const DOCS_COOKIE_NAME = "wms-docs-auth";
 const SEVEN_DAYS_SEC = 7 * 24 * 60 * 60;
+const MAX_PIN_ATTEMPTS = 5;
+const PIN_LOCK_MS = 5 * 60 * 1000;
+
+const pinAttemptMap = new Map<string, { count: number; lockedUntil: number }>();
+
+async function getClientIp(): Promise<string> {
+	const h = await headers();
+	const forwarded = h.get("x-forwarded-for");
+	if (forwarded) {
+		return forwarded.split(",")[0]?.trim() || "unknown";
+	}
+	return h.get("x-real-ip")?.trim() || "unknown";
+}
 
 function getSecretSalt(): string {
-	return (
+	const secret =
 		process.env.SUPABASE_SERVICE_ROLE_KEY ||
-		process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-		"wms-docs-secret-key-2026"
-	);
+		process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+	if (!secret) {
+		throw new Error("Missing Supabase secret environment variable");
+	}
+	return secret;
 }
 
 function getExpectedPasscode(): string {
@@ -22,7 +37,7 @@ function getExpectedPasscode(): string {
 	return `${month}${day}`;
 }
 
-export async function createSignedToken(timestamp: number): Promise<string> {
+async function createSignedToken(timestamp: number): Promise<string> {
 	const payload = `v1:${timestamp}`;
 	// 날짜가 바뀌어도 한 번 인증된 쿠키는 7일간 유지되도록 서버 고유 시크릿으로만 서명
 	const hmac = crypto
@@ -32,7 +47,7 @@ export async function createSignedToken(timestamp: number): Promise<string> {
 	return `${payload}:${hmac}`;
 }
 
-export async function verifySignedToken(
+async function verifySignedToken(
 	token: string | undefined,
 ): Promise<boolean> {
 	if (!token) return false;
@@ -113,13 +128,11 @@ export async function syncActiveDomainToSupabase(
 		) {
 			return;
 		}
-		const supabaseUrl =
-			process.env.NEXT_PUBLIC_SUPABASE_URL ||
-			"https://ymtjoyootbkszgmjywzb.supabase.co";
+		const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 		const supabaseKey =
 			process.env.SUPABASE_SERVICE_ROLE_KEY ||
 			process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-		if (!supabaseKey) return;
+		if (!supabaseUrl || !supabaseKey) return;
 
 		await fetch(`${supabaseUrl}/storage/v1/object/cache/active_domain.json`, {
 			method: "POST",
@@ -155,14 +168,41 @@ export async function checkDocsPinSession(): Promise<boolean> {
 export async function verifyDocsPinAction(
 	pin: string,
 ): Promise<{ success: boolean; error?: string }> {
+	const ip = await getClientIp();
+	const now = Date.now();
+	const record = pinAttemptMap.get(ip);
+
+	if (record && record.lockedUntil > now) {
+		const remainSec = Math.ceil((record.lockedUntil - now) / 1000);
+		return {
+			success: false,
+			error: `시도 횟수를 초과했습니다. ${remainSec}초 후 다시 시도하세요.`,
+		};
+	}
+
 	const cleanPin = String(pin || "").trim();
 	const expected = getExpectedPasscode();
 
 	if (cleanPin !== expected) {
+		const nextCount = (record && record.lockedUntil <= now ? 0 : record?.count || 0) + 1;
+		if (nextCount >= MAX_PIN_ATTEMPTS) {
+			pinAttemptMap.set(ip, { count: 0, lockedUntil: now + PIN_LOCK_MS });
+			await new Promise((r) => setTimeout(r, 350));
+			return {
+				success: false,
+				error: "보안 코드 5회 오류로 5분간 잠금되었습니다.",
+			};
+		}
+		pinAttemptMap.set(ip, { count: nextCount, lockedUntil: 0 });
 		// 무차별 대입(Brute-force) 지연 방어
 		await new Promise((r) => setTimeout(r, 350));
-		return { success: false, error: "보안 코드가 일치하지 않습니다." };
+		return {
+			success: false,
+			error: `보안 코드가 일치하지 않습니다. (${nextCount}/${MAX_PIN_ATTEMPTS})`,
+		};
 	}
+
+	pinAttemptMap.delete(ip);
 
 	const token = await createSignedToken(Date.now());
 	const cookieStore = await cookies();

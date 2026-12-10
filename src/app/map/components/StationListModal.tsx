@@ -71,6 +71,22 @@ const CATEGORIES: CategoryInfo[] = [
 	{ id: "pyeongtaek", label: "평택호", color: RIVER_CONFIG.pyeongtaek.color },
 ];
 
+function getOrderIndex(name: string, orderList: string[]) {
+	const short = name.replace(/\s*(수질자동)?(측정소|감시망)$/g, "").trim();
+	const idx = orderList.findIndex(
+		(target) => short === target || short.startsWith(target),
+	);
+	return idx === -1 ? Number.MAX_SAFE_INTEGER : idx;
+}
+
+function matchesCategory(s: Station, catId?: ListCategoryId) {
+	if (!catId) return false;
+	if (catId === "namhan_wonju") return isWonjuNamhan(s);
+	if (catId === "namhan_han")
+		return (s.river === "namhan" || s.river === "han") && !isWonjuNamhan(s);
+	return s.river === catId;
+}
+
 /**
  * 하단 검색바 위에 플로팅으로 열리는 일체형 측정소 목록/검색 모달
  */
@@ -83,14 +99,6 @@ export function StationListModal({
 	searchResults = [],
 }: StationListModalProps) {
 	const [activeCatIndex, setActiveCatIndex] = useState<number>(0);
-
-	const getOrderIndex = (name: string, orderList: string[]) => {
-		const short = name.replace(/\s*(수질자동)?(측정소|감시망)$/g, "").trim();
-		const idx = orderList.findIndex(
-			(target) => short === target || short.startsWith(target),
-		);
-		return idx === -1 ? Number.MAX_SAFE_INTEGER : idx;
-	};
 
 	const allTargetStations = useMemo(() => {
 		return stations
@@ -118,14 +126,6 @@ export function StationListModal({
 		CATEGORIES[(activeCatIndex - 1 + CATEGORIES.length) % CATEGORIES.length];
 	const nextCategory =
 		CATEGORIES[(activeCatIndex + 1) % CATEGORIES.length];
-
-	const matchesCategory = (s: Station, catId?: ListCategoryId) => {
-		if (!catId) return false;
-		if (catId === "namhan_wonju") return isWonjuNamhan(s);
-		if (catId === "namhan_han")
-			return (s.river === "namhan" || s.river === "han") && !isWonjuNamhan(s);
-		return s.river === catId;
-	};
 
 	const nationalStations = useMemo(() => {
 		return allTargetStations.filter(

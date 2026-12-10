@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import {
 	getAllNierStationCodes,
@@ -28,15 +29,42 @@ const METRIC_KEYS: WaterQualityMetricKey[] = [
 
 // 매시 10분~14분 사이에 Supabase pg_cron이 트리거하면
 // NIER 1회 스냅샷을 수집해 Supabase Storage (cache/nier_48h_cache.json)에 48시간 누적 저장
-export async function GET() {
+export async function GET(request: Request) {
 	try {
-		const supabaseUrl =
-			process.env.NEXT_PUBLIC_SUPABASE_URL ||
-			"https://ymtjoyootbkszgmjywzb.supabase.co";
+		const cronSecret = process.env.CRON_SECRET;
+		if (!cronSecret) {
+			return NextResponse.json(
+				{ error: "CRON_SECRET is not configured" },
+				{ status: 500 },
+			);
+		}
+
+		const authHeader = request.headers.get("authorization") || "";
+		const bearerToken = authHeader.startsWith("Bearer ")
+			? authHeader.slice(7)
+			: "";
+		const providedSecret =
+			bearerToken || request.headers.get("x-cron-secret") || "";
+
+		const expectedBuf = Buffer.from(cronSecret);
+		const providedBuf = Buffer.from(providedSecret);
+		const isAuthorized =
+			expectedBuf.length === providedBuf.length &&
+			crypto.timingSafeEqual(expectedBuf, providedBuf);
+
+		if (!isAuthorized) {
+			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+		}
+		const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 		const supabaseKey =
 			process.env.SUPABASE_SERVICE_ROLE_KEY ||
-			process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-			"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InltdGpveW9vdGJrc3pnbWp5d3piIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njc2OTg5MjcsImV4cCI6MjA4MzI3NDkyN30.c94f8z0m9k2-3wU2hW3k0_N_1mN7k7pW8vY5wJ8e_6I";
+			process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+		if (!supabaseUrl || !supabaseKey) {
+			return NextResponse.json(
+				{ error: "Supabase environment variables are not configured" },
+				{ status: 500 },
+			);
+		}
 
 		const pad = (n: number) => String(n).padStart(2, "0");
 		const kst = new Date(Date.now() + 9 * 3600 * 1000 - 15 * 60 * 1000);

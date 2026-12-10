@@ -39,6 +39,9 @@ export default function DocsClientView({
 	const [activeModal, setActiveModal] = useState<"video" | "download" | null>(
 		null,
 	);
+	const [initialVideoCategory, setInitialVideoCategory] = useState<
+		string | null
+	>(null);
 	const [sharedSearchQuery, setSharedSearchQuery] = useState("");
 	const [showScrollTop, setShowScrollTop] = useState(false);
 	const [scrollProgress, setScrollProgress] = useState(0);
@@ -79,9 +82,13 @@ export default function DocsClientView({
 			// ignore storage access errors
 		}
 
-		// URL 딥링크 파라미터(?modal=video) 확인 시 동영상 매뉴얼 모달 자동 오픈
+		// URL 딥링크 파라미터(?modal=video&cat=...) 확인 시 동영상 매뉴얼 모달 자동 오픈
 		const params = new URLSearchParams(window.location.search);
 		if (params.get("modal") === "video") {
+			const catParam = params.get("cat");
+			if (catParam) {
+				setInitialVideoCategory(catParam);
+			}
 			setActiveModal("video");
 		}
 	}, []);
@@ -502,8 +509,12 @@ export default function DocsClientView({
 			{activeModal === "video" && (
 				<VideoModal
 					isOpen={activeModal === "video"}
-					onClose={() => setActiveModal(null)}
+					onClose={() => {
+						setActiveModal(null);
+						setInitialVideoCategory(null);
+					}}
 					sharedSearchQuery={sharedSearchQuery}
+					initialCategory={initialVideoCategory}
 				/>
 			)}
 

@@ -24,12 +24,11 @@ export async function updateSession(request: NextRequest) {
 		return supabaseResponse;
 	}
 
-	const supabaseUrl =
-		process.env.NEXT_PUBLIC_SUPABASE_URL ||
-		"https://ymtjoyootbkszgmjywzb.supabase.co";
-	const supabaseAnonKey =
-		process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-		"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InltdGpveW9vdGJrc3pnbWp5d3piIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjY3MjY4NDgsImV4cCI6MjA4MjMwMjg0OH0.Vl8B9hbWnuxtLliRSdQWPgjyK7IG9D81Mp1Zc7DqONE";
+	const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+	const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+	if (!supabaseUrl || !supabaseAnonKey) {
+		throw new Error("Missing Supabase environment variables");
+	}
 
 	const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
 		cookies: {
@@ -55,7 +54,6 @@ export async function updateSession(request: NextRequest) {
 	const isAllowedQuickPage =
 		request.nextUrl.pathname.startsWith("/items") ||
 		request.nextUrl.pathname.startsWith("/item") ||
-		request.nextUrl.pathname.startsWith("/reagents") ||
 		request.nextUrl.pathname.startsWith("/docs");
 
 	const hasQuickLinkParam =
@@ -71,6 +69,9 @@ export async function updateSession(request: NextRequest) {
 		response.cookies.set("quick_link_access", "true", {
 			path: "/",
 			maxAge: 60 * 60 * 24,
+			httpOnly: true,
+			sameSite: "lax",
+			secure: process.env.NODE_ENV === "production",
 		});
 		return response;
 	}

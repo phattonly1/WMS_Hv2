@@ -224,7 +224,6 @@ export function DocsPinGate({
 			>
 				{pin.map((digit, index) => (
 					<input
-						// biome-ignore lint/suspicious/noArrayIndexKey: 4자리 고정 PIN 슬롯
 						key={index}
 						ref={(el) => {
 							inputRefs.current[index] = el;
