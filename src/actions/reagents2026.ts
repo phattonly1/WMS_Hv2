@@ -15,42 +15,6 @@ export interface ReagentOrderSheet2026 {
 	createdAt: string;
 }
 
-interface RawSheetRow {
-	id: string;
-	title: string;
-	deadline: string;
-	delivery_date: string;
-	sort_order: number;
-	cells: Record<string, Record<string, string>> | null;
-	created_at: string;
-}
-
-function parseRow(row: RawSheetRow): ReagentOrderSheet2026 {
-	return {
-		id: row.id,
-		title: row.title,
-		deadline: row.deadline || "-",
-		deliveryDate: row.delivery_date || "-",
-		sortOrder: row.sort_order || 1,
-		cells: row.cells && typeof row.cells === "object" ? row.cells : {},
-		createdAt: row.created_at,
-	};
-}
-
-export async function getReagentSheets2026(): Promise<ReagentOrderSheet2026[]> {
-	const supabase = await createClient();
-	const { data, error } = await supabase
-		.from(SHEETS_2026_TABLE)
-		.select("id, title, deadline, delivery_date, sort_order, cells, created_at")
-		.order("sort_order", { ascending: true });
-
-	if (error) {
-		console.error("getReagentSheets2026 error:", error);
-		return [];
-	}
-	return (data as RawSheetRow[]).map(parseRow);
-}
-
 export async function updateReagentCell2026(
 	sheetId: string,
 	rowId: string,
@@ -71,7 +35,7 @@ export async function updateReagentCell2026(
 	);
 
 	if (!rpcErr) {
-		revalidatePath("/reagents/2026");
+		revalidatePath("/reagents");
 		return { success: true };
 	}
 
@@ -108,7 +72,7 @@ export async function updateReagentCell2026(
 		return { success: false, error: updateErr.message };
 	}
 
-	revalidatePath("/reagents/2026");
+	revalidatePath("/reagents");
 	return { success: true };
 }
 
@@ -138,7 +102,7 @@ export async function upsertReagentSheetMeta2026(input: {
 			return { success: false, error: updateErr.message };
 		}
 
-		revalidatePath("/reagents/2026");
+		revalidatePath("/reagents");
 		return { success: true, sheetId: input.id };
 	}
 
@@ -170,7 +134,7 @@ export async function upsertReagentSheetMeta2026(input: {
 		};
 	}
 
-	revalidatePath("/reagents/2026");
+	revalidatePath("/reagents");
 	return { success: true, sheetId: created.id };
 }
 
@@ -186,6 +150,6 @@ export async function deleteReagentSheet2026(
 	if (error) {
 		return { success: false, error: error.message };
 	}
-	revalidatePath("/reagents/2026");
+	revalidatePath("/reagents");
 	return { success: true };
 }

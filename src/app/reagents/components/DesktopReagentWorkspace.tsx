@@ -3,25 +3,19 @@
 import {
 	Calendar,
 	Check,
-	Eye,
-	EyeOff,
 	Layers,
 	PenLine,
 	Trash2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-	PEOPLE_LIST,
-	PERSON_GREEN_ROWS,
 	parseCellExpression,
-	REAGENT_SPEC_ROWS,
 	type ReagentOrderSheet,
-	type ReagentPerson,
 	type ReagentRowSpec,
 	SUMMARY_SHEET_ID,
 } from "../constants";
 
-interface DesktopReagentWorkspaceProps<TPerson extends string = ReagentPerson> {
+interface DesktopReagentWorkspaceProps<TPerson extends string = string> {
 	loading: boolean;
 	sheets: ReagentOrderSheet[];
 	selectedSheetId: string;
@@ -43,7 +37,7 @@ interface DesktopReagentWorkspaceProps<TPerson extends string = ReagentPerson> {
 }
 
 export default function DesktopReagentWorkspace<
-	TPerson extends string = ReagentPerson,
+	TPerson extends string = string,
 >({
 	loading,
 	sheets,
@@ -57,11 +51,10 @@ export default function DesktopReagentWorkspace<
 	onDeleteCurrentSheet,
 	onOpenCellModal,
 	onOpenRecipeModal,
-	peopleList = PEOPLE_LIST as unknown as readonly TPerson[],
-	personGreenRows = PERSON_GREEN_ROWS,
-	specRows = REAGENT_SPEC_ROWS,
+	peopleList = [] as unknown as readonly TPerson[],
+	personGreenRows = {},
+	specRows = [],
 }: DesktopReagentWorkspaceProps<TPerson>) {
-	const [showReferenceCols, setShowReferenceCols] = useState<boolean>(false);
 	const [hoveredCol, setHoveredCol] = useState<string | null>(null);
 	const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 	const [scrollbarWidth, setScrollbarWidth] = useState<number>(10);
@@ -102,11 +95,10 @@ export default function DesktopReagentWorkspace<
 
 	// 측정소가 많아지더라도 각 측정소 열 최소 너비(76px)를 보장하여 수식/배지 깨짐 방지
 	const tableMinWidth = useMemo(() => {
-		const baseFixedCols = 64 + 128 + 80 + 160 + 72; // 측정항목+기기+회사+시약명+합계
-		const refCols = showReferenceCols ? 96 + 80 : 0;
+		const baseFixedCols = 64 + 128 + 80 + 160 + 72 + 84; // 측정항목+기기+회사+시약명+합계+월예상
 		const personCols = peopleList.length * 76;
-		return baseFixedCols + refCols + personCols;
-	}, [showReferenceCols, peopleList.length]);
+		return baseFixedCols + personCols;
+	}, [peopleList.length]);
 	return (
 		<div className="hidden lg:flex flex-1 max-w-[1600px] mx-auto w-full flex-row overflow-x-hidden pt-4 px-4 gap-4 relative min-h-0">
 			{/* 좌측 사이드바 (데스크톱): 주문 회차 선택 전용 */}
@@ -201,21 +193,6 @@ export default function DesktopReagentWorkspace<
 					</div>
 
 					<div className="flex items-center gap-2">
-						{/* 참고열(작년 주문량/매뉴얼) 표시/숨김 토글 버튼 */}
-						<button
-							type="button"
-							onClick={() => setShowReferenceCols((prev) => !prev)}
-							className={`h-10 px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 active:scale-95 ${
-								showReferenceCols
-									? "bg-blue-500/10 border-blue-500/30 text-[#2563eb] dark:text-[#2563eb]"
-									: "bg-[#f8fafc] dark:bg-[#16161c] border-[#d7dfe9] dark:border-[#2a2a32] text-[#64748b] dark:text-[#a1a1aa] hover:text-[#0f172a] dark:hover:text-white"
-							}`}
-							title="작년 주문량, 매뉴얼 열 표시/숨김"
-						>
-							{showReferenceCols ? <EyeOff size={14} /> : <Eye size={14} />}
-							<span>{showReferenceCols ? "참고열 숨김" : "참고열 표시"}</span>
-						</button>
-
 						{!isSummaryView && currentSheet && (
 							<>
 								<div className="h-10 flex items-center gap-1.5 px-3 rounded-xl bg-[#f8fafc] dark:bg-[#16161c] border border-[#d7dfe9] dark:border-[#2a2a32] text-xs">
@@ -288,16 +265,11 @@ export default function DesktopReagentWorkspace<
 											<col className="w-32" />
 											<col className="w-20" />
 											<col className="w-40" />
-											{showReferenceCols && (
-												<>
-													<col className="w-24" />
-													<col className="w-20" />
-												</>
-											)}
 											{peopleList.map((p) => (
 												<col key={p} />
 											))}
 											<col className="w-18" />
+											<col className="w-24" />
 										</colgroup>
 										<thead className="bg-[#f1f5f9] dark:bg-[#16161c] text-[#0f172a] dark:text-[#f4f4f5]">
 											<tr>
@@ -313,18 +285,6 @@ export default function DesktopReagentWorkspace<
 												<th className="py-2 px-2.5 text-left font-bold border-r-2 border-[#d7dfe9] dark:border-[#2a2a32] whitespace-nowrap">
 													제조시약명
 												</th>
-												{showReferenceCols && (
-													<>
-														<th className="py-1.5 px-2 text-center text-[11px] text-[#64748b] dark:text-[#a1a1aa] border-r border-[#d7dfe9] dark:border-[#2a2a32] whitespace-nowrap">
-															<div>작년 주문량</div>
-															<div className="text-[10px]">(1달, 기기 당)</div>
-														</th>
-														<th className="py-1.5 px-2 text-center text-[11px] text-[#64748b] dark:text-[#a1a1aa] border-r border-[#d7dfe9] dark:border-[#2a2a32] whitespace-nowrap">
-															<div>매뉴얼</div>
-															<div className="text-[10px]">(1달, 기기 당)</div>
-														</th>
-													</>
-												)}
 												{peopleList.map((person) => {
 													const isColActive = hoveredCol === person;
 													return (
@@ -353,6 +313,13 @@ export default function DesktopReagentWorkspace<
 												>
 													합계
 												</th>
+												<th
+													className="py-1.5 px-2 text-center font-bold border-r border-[#d7dfe9] dark:border-[#2a2a32] bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 whitespace-nowrap"
+													title="기기 1대당 월간 예상 사용량 (L/월)"
+												>
+													<div>월 예상</div>
+													<div className="text-[10px] font-normal">(기기당 L/월)</div>
+												</th>
 											</tr>
 										</thead>
 									</table>
@@ -369,16 +336,11 @@ export default function DesktopReagentWorkspace<
 											<col className="w-32" />
 											<col className="w-20" />
 											<col className="w-40" />
-											{showReferenceCols && (
-												<>
-													<col className="w-24" />
-													<col className="w-20" />
-												</>
-											)}
 											{peopleList.map((p) => (
 												<col key={p} />
 											))}
 											<col className="w-18" />
+											<col className="w-24" />
 										</colgroup>
 										<tbody className="divide-y divide-[#d7dfe9] dark:divide-[#16161c]">
 											{specRows.map((row, idx) => {
@@ -438,7 +400,7 @@ export default function DesktopReagentWorkspace<
 															</td>
 														) : null}
 
-														<td className="py-1 px-2.5 font-mono font-semibold text-[11px] text-[#0f172a] dark:text-[#a1a1aa] group-hover:text-[#0f172a] dark:group-hover:text-white border-r border-[#d7dfe9] dark:border-[#16161c] whitespace-nowrap transition-colors">
+														<td className="py-1 px-2 font-mono font-semibold text-[11px] leading-tight text-[#0f172a] dark:text-[#a1a1aa] group-hover:text-[#0f172a] dark:group-hover:text-white border-r border-[#d7dfe9] dark:border-[#16161c] whitespace-normal break-keep transition-colors">
 															{row.device}
 														</td>
 
@@ -459,17 +421,6 @@ export default function DesktopReagentWorkspace<
 																</span>
 															)}
 														</td>
-
-														{showReferenceCols && (
-															<>
-																<td className="py-1 px-2 text-center font-mono text-xs text-[#64748b] dark:text-[#a1a1aa] border-r border-[#d7dfe9] dark:border-[#16161c] whitespace-nowrap">
-																	{row.lastYearAvg || "-"}
-																</td>
-																<td className="py-1 px-2 text-center font-mono text-xs text-[#64748b] dark:text-[#a1a1aa] border-r border-[#d7dfe9] dark:border-[#16161c] whitespace-nowrap">
-																	{row.manualAvg || "-"}
-																</td>
-															</>
-														)}
 
 														{/* 7개 측정소 입력 셀 */}
 														{peopleList.map((person) => {
@@ -617,6 +568,11 @@ export default function DesktopReagentWorkspace<
 																</span>
 															)}
 														</td>
+														<td className="py-1 px-2 text-center font-mono text-[11px] leading-tight font-semibold border-r border-[#d7dfe9] dark:border-[#16161c] bg-emerald-500/5 text-emerald-700 dark:text-emerald-400 whitespace-pre-line">
+															{row.manualAvg
+																? row.manualAvg.replace(/\s*\/\s*/g, "\n")
+																: "-"}
+														</td>
 													</tr>
 												);
 											})}
@@ -635,16 +591,11 @@ export default function DesktopReagentWorkspace<
 											<col className="w-32" />
 											<col className="w-20" />
 											<col className="w-40" />
-											{showReferenceCols && (
-												<>
-													<col className="w-24" />
-													<col className="w-20" />
-												</>
-											)}
 											{peopleList.map((p) => (
 												<col key={p} />
 											))}
 											<col className="w-18" />
+											<col className="w-24" />
 										</colgroup>
 										<tfoot>
 											<tr>
@@ -654,12 +605,6 @@ export default function DesktopReagentWorkspace<
 												>
 													측정소별 총 주문량 합계 (L)
 												</td>
-												{showReferenceCols && (
-													<>
-														<td className="border-r border-[#d7dfe9] dark:border-[#2a2a32]" />
-														<td className="border-r border-[#d7dfe9] dark:border-[#2a2a32]" />
-													</>
-												)}
 												{peopleList.map((p) => {
 													const isColActive = hoveredCol === p;
 													return (
@@ -687,6 +632,9 @@ export default function DesktopReagentWorkspace<
 													}`}
 												>
 													{columnTotals.grandTotal}
+												</td>
+												<td className="py-2 px-2 text-center font-mono text-xs border-r border-[#d7dfe9] dark:border-[#2a2a32] bg-emerald-500/5 text-[#94a3b8]">
+													-
 												</td>
 											</tr>
 										</tfoot>

@@ -6,8 +6,6 @@ import { Modal } from "@/components/ui/modal";
 import {
 	formatSheetShortTitle,
 	getDeadlineDDay,
-	PEOPLE_LIST,
-	PERSON_GREEN_ROWS,
 	type ReagentOrderSheet,
 } from "../constants";
 
@@ -23,8 +21,8 @@ export default function MobileReagentBottomBar({
 	currentSheet,
 	sheets,
 	onSelectSheetId,
-	peopleList = PEOPLE_LIST,
-	personGreenRows = PERSON_GREEN_ROWS,
+	peopleList = [],
+	personGreenRows = {},
 }: MobileReagentBottomBarProps) {
 	const [showSheetModal, setShowSheetModal] = useState(false);
 

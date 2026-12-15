@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import {
 	parseCellExpression,
-	type ReagentPerson,
 	type ReagentRowSpec,
 	serializeBuckets,
 	VOLUME_OPTIONS,
@@ -18,11 +17,12 @@ interface ReagentAmountRowLike {
 	company: string;
 	reagentName: string;
 	defaultVolume: number;
+	manualAvg?: string;
 }
 
 interface ReagentAmountModalProps<
 	TRow extends ReagentAmountRowLike = ReagentRowSpec,
-	TPerson extends string = ReagentPerson,
+	TPerson extends string = string,
 > {
 	editingTarget: {
 		row: TRow;
@@ -42,7 +42,7 @@ interface ReagentAmountModalProps<
 
 export default function ReagentAmountModal<
 	TRow extends ReagentAmountRowLike = ReagentRowSpec,
-	TPerson extends string = ReagentPerson,
+	TPerson extends string = string,
 >({
 	editingTarget,
 	onClose,
@@ -124,6 +124,18 @@ export default function ReagentAmountModal<
 		>
 			{editingTarget && (
 				<div className="space-y-3">
+					{editingTarget.row.manualAvg && (
+						<div className="px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between gap-2 text-xs">
+							<span className="font-semibold text-emerald-700 dark:text-emerald-400 shrink-0">
+								기기당 월 예상 사용량
+							</span>
+							<span className="font-mono font-bold text-emerald-700 dark:text-emerald-300 text-right">
+								{editingTarget.row.manualAvg.includes(":")
+									? `${editingTarget.row.manualAvg} (L/월)`
+									: `${editingTarget.row.manualAvg} L/월`}
+							</span>
+						</div>
+					)}
 					{inputMode === "buckets" ? (
 						<>
 							{/* 상단: 1L, 2L, 5L, 10L 카드 4개 1행 가로 배치 (예시 1: 수직 2행 중심형) */}

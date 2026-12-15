@@ -2,13 +2,10 @@
 
 import * as fflate from "fflate";
 import {
-	PEOPLE_LIST,
-	PERSON_GREEN_ROWS,
 	parseCellExpression,
-	REAGENT_SPEC_ROWS,
 	type ReagentOrderSheet,
 	type ReagentRowSpec,
-} from "../constants";
+} from "./constants";
 
 function escapeXml(str: string): string {
 	return str
@@ -237,9 +234,9 @@ function buildWorksheetXml({
 	isSummaryView,
 	currentSheet,
 	summaryCells,
-	peopleList = PEOPLE_LIST,
-	personGreenRows = PERSON_GREEN_ROWS,
-	specRows = REAGENT_SPEC_ROWS,
+	peopleList = [],
+	personGreenRows = {},
+	specRows = [],
 }: BuildSheetParams): string {
 	const rowsXml: string[] = [];
 

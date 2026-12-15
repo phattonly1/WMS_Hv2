@@ -5,7 +5,6 @@ import useSWR, { mutate as globalMutate } from "swr";
 import { createClient } from "./client";
 import {
 	fetchLogs,
-	fetchReagentSheets,
 	fetchReagentSheets2026,
 	fetchStations,
 	fetchSupplies,
@@ -96,43 +95,6 @@ export function useLogs(type: "REQ" | "OUT" | "OUT_RETURN") {
 
 	return {
 		logs: data ?? EMPTY_ARRAY,
-		isLoading,
-		isError: error,
-		refresh,
-	};
-}
-
-export function useReagentSheets() {
-	const {
-		data,
-		error,
-		isLoading,
-		mutate: refresh,
-	} = useSWR("reagent_order_sheets", fetchReagentSheets, {
-		...defaultOptions,
-		dedupingInterval: 30000,
-	});
-
-	useEffect(() => {
-		const supabase = createClient();
-		const channel = supabase
-			.channel("realtime-reagent-sheets")
-			.on(
-				"postgres_changes",
-				{ event: "*", schema: "public", table: "reagent_order_sheets" },
-				() => {
-					void refresh();
-				},
-			)
-			.subscribe();
-
-		return () => {
-			void supabase.removeChannel(channel);
-		};
-	}, [refresh]);
-
-	return {
-		sheets: data ?? EMPTY_ARRAY,
 		isLoading,
 		isError: error,
 		refresh,

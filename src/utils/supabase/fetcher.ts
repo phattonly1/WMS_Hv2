@@ -1,9 +1,5 @@
 import type { ReagentOrderSheet2026 } from "@/actions/reagents2026";
 import type { Station } from "@/app/map/stationData";
-import type {
-	ReagentOrderSheet,
-	ReagentPerson,
-} from "@/app/reagents/constants";
 import { createClient } from "./client";
 
 export async function fetchStations(): Promise<Station[]> {
@@ -157,33 +153,6 @@ export async function fetchLogs(type: "REQ" | "OUT" | "OUT_RETURN") {
 		throw error;
 	}
 	return data || [];
-}
-
-// 제조시약 주문 회차 목록 가져오기 (reagent_order_sheets)
-export async function fetchReagentSheets(): Promise<ReagentOrderSheet[]> {
-	const supabase = createClient();
-	const { data, error } = await supabase
-		.from("reagent_order_sheets")
-		.select("id, title, deadline, delivery_date, sort_order, cells, created_at")
-		.order("sort_order", { ascending: true });
-
-	if (error) {
-		console.error("fetchReagentSheets error:", error);
-		throw error;
-	}
-
-	return (data || []).map((row) => ({
-		id: row.id,
-		title: row.title,
-		deadline: row.deadline || "-",
-		deliveryDate: row.delivery_date || "-",
-		sortOrder: row.sort_order || 1,
-		cells:
-			row.cells && typeof row.cells === "object"
-				? (row.cells as Record<string, Partial<Record<ReagentPerson, string>>>)
-				: {},
-		createdAt: row.created_at,
-	}));
 }
 
 // 2026년 제조시약 주문 회차 목록 가져오기 (reagent_order_sheets_2026)

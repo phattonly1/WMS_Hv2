@@ -1,6 +1,17 @@
 // 수질자동측정기기 사용시약 제조법 (2027.01) 기반 데이터 모듈
 // 40종 원시약 리스트 + 7개 항목별 제조법 + 측정소 기기 매칭 규칙
 
+import { parseStationArray, type Station } from "@/app/map/stationData";
+import type { ReagentCategory, ReagentRowSpec } from "./constants";
+
+export interface StationGroupConfig {
+	id?: string;
+	year: number;
+	name: string;
+	stationNames: string[];
+	sortOrder: number;
+}
+
 export type ManualCategory =
 	| "TOC"
 	| "TP"
@@ -60,7 +71,7 @@ export interface ManualRecipe {
 	defaultMonthlyL: number | null;
 	/**
 	 * 기기별 월간 소비량이 다른 경우 모델 키워드별 기본값 오버라이드
-	 * (예: HATP-2000 1.4L/월, HATP-4000H 2.9L/월)
+	 * (예: HATP-2000 1.4L/월, HATP-4000 2.9L/월)
 	 */
 	deviceMonthlyOverrides?: { keyword: string; monthlyL: number }[];
 	/**
@@ -115,6 +126,10 @@ export const RAW_REAGENTS: RawReagent[] = [
 	{ no: 38, nameKr: "납 표준원액 (AAS용)", nameEn: "Lead STD for AAS", formula: "Pb", casNo: "7439-92-1", molecularWeight: "-", purity: "1,000 ppm", state: "액체", unit: "mL" },
 	{ no: 39, nameKr: "구리 표준원액 (AAS용)", nameEn: "Copper STD for AAS", formula: "Cu", casNo: "7440-50-8", molecularWeight: "-", purity: "1,000 ppm", state: "액체", unit: "mL" },
 	{ no: 40, nameKr: "갈륨 표준원액 (AAS용)", nameEn: "Gallium STD for AAS", formula: "Ga", casNo: "7440-55-3", molecularWeight: "-", purity: "1,000 ppm", state: "액체", unit: "mL" },
+	{ no: 41, nameKr: "글루코즈", nameEn: "D(+)Glucose", formula: "C6H12O6", casNo: "50-99-7", molecularWeight: "180.16", purity: "98%", state: "고체", unit: "g" },
+	{ no: 42, nameKr: "글루타믹산", nameEn: "L-Glutamic acid", formula: "C5H9NO4", casNo: "56-86-0", molecularWeight: "147.13", purity: "99%", state: "고체", unit: "g" },
+	{ no: 43, nameKr: "염화나트륨", nameEn: "Sodium chloride", formula: "NaCl", casNo: "7647-14-5", molecularWeight: "58.44", purity: "99%", state: "고체", unit: "g" },
+	{ no: 44, nameKr: "티오황산나트륨", nameEn: "Sodium thiosulfate", formula: "Na2S2O3", casNo: "7772-98-7", molecularWeight: "158.11", purity: "95%", state: "고체", unit: "g" },
 ];
 
 export const RAW_REAGENT_MAP = new Map<number, RawReagent>(
@@ -178,7 +193,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		methodText: "인산 588mL + 증류수 = 5L",
 		batchVolumeL: 5,
 		ingredients: [{ reagentNo: 4, amount: 588 }],
-		deviceText: "HATA-4000, HATA-4000B (5.4L/월)",
+		deviceText: "HATA 시리즈(4000, 4000B, 4000H) (5.4L/월)",
 		storage: "상온",
 		defaultMonthlyL: 5.4,
 		matchRules: { include: ["HATA-4000"] },
@@ -193,9 +208,9 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		methodText: "과황산나트륨 1,190g + 증류수 = 5L",
 		batchVolumeL: 5,
 		ingredients: [{ reagentNo: 10, amount: 1190 }],
-		deviceText: "Star TOCk, MoniLyzer TOC-2040",
+		deviceText: "Star TOCk, MoniLyzer TOC-2040 (1.5L/월)",
 		storage: "상온(암실)",
-		defaultMonthlyL: null,
+		defaultMonthlyL: 1.5,
 		matchRules: { include: ["Star TOCk", "MoniLyzer TOC-2040"] },
 	},
 	{
@@ -208,9 +223,9 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		methodText: "인산 175mL + 증류수 = 5L",
 		batchVolumeL: 5,
 		ingredients: [{ reagentNo: 4, amount: 175 }],
-		deviceText: "Star TOCk, MoniLyzer TOC-2040",
+		deviceText: "Star TOCk, MoniLyzer TOC-2040 (1.5L/월)",
 		storage: "상온",
-		defaultMonthlyL: null,
+		defaultMonthlyL: 1.5,
 		matchRules: { include: ["Star TOCk", "MoniLyzer TOC-2040"] },
 	},
 
@@ -225,9 +240,9 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		methodText: "과황산칼륨 200g + 증류수 = 5L",
 		batchVolumeL: 5,
 		ingredients: [{ reagentNo: 11, amount: 200 }],
-		deviceText: "Robochem 시리즈",
+		deviceText: "Robochem 시리즈(TP, A4-TP, TP-2002) (1.17L/월)",
 		storage: "상온(암실)",
-		defaultMonthlyL: null,
+		defaultMonthlyL: 1.17,
 		matchRules: { include: ["Robochem TP", "Robochem A4-TP", "Robochem TP-2002"] },
 	},
 	{
@@ -240,9 +255,9 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		methodText: "아스코르빈산 250g + 증류수 = 5L",
 		batchVolumeL: 5,
 		ingredients: [{ reagentNo: 23, amount: 250 }],
-		deviceText: "Robochem 신형(A4, TP-2002)",
+		deviceText: "Robochem 신형(A4-TP, TP-2002) (0.73L/월)",
 		storage: "냉장(암실)",
-		defaultMonthlyL: null,
+		defaultMonthlyL: 0.73,
 		matchRules: { include: ["Robochem A4-TP", "Robochem TP-2002"] },
 	},
 	{
@@ -255,9 +270,9 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		methodText: "아스코르빈산 1,000g + 증류수 = 5L",
 		batchVolumeL: 5,
 		ingredients: [{ reagentNo: 23, amount: 1000 }],
-		deviceText: "Robochem TP",
+		deviceText: "Robochem TP (0.73L/월)",
 		storage: "냉장(암실)",
-		defaultMonthlyL: null,
+		defaultMonthlyL: 0.73,
 		matchRules: { include: ["Robochem TP"], exclude: ["A4-TP", "Robochem TP-2002"] },
 	},
 	{
@@ -268,14 +283,14 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		manufacturer: "백년기술",
 		productName: "몰리브덴산 혼합용액",
 		methodText:
-			"① 몰리브덴산암모늄 4수화물 25g + 증류수 = 250mL (모액 1)\n② 안티모니칼륨주석산염 3수화물 2.5g + 증류수 = 100mL (모액 2)\n③ 95% 황산 184mL + 모액(1) 250mL + 모액(2) 40mL + 증류수 = 2L",
+			"① 몰리브덴산암모늄 4수화물 25g + 증류수 = 250mL (모액 1)\n② 안티모니칼륨주석산염 3수화물 2.5g + 증류수 = 100mL (모액 2)\n③ 황산 184mL + 모액(1) 250mL + 모액(2) 40mL + 증류수 = 2L",
 		batchVolumeL: 2,
 		ingredients: [
 			{ reagentNo: 12, amount: 25 },
 			{ reagentNo: 13, amount: 1 },
 			{ reagentNo: 3, amount: 184 },
 		],
-		deviceText: "Robochem 신형(A4, TP-2002) (0.4L/월)",
+		deviceText: "Robochem 신형(A4-TP, TP-2002) (0.4L/월)",
 		storage: "냉장(암실)",
 		defaultMonthlyL: 0.4,
 		matchRules: { include: ["Robochem A4-TP", "Robochem TP-2002"] },
@@ -288,7 +303,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		manufacturer: "백년기술",
 		productName: "몰리브덴산 혼합용액",
 		methodText:
-			"① 95% 황산 250mL + 증류수 = 1L (모액 1)\n② 몰리브덴산암모늄 4수화물 100g + 증류수 = 1L (모액 2)\n③ 안티모니칼륨주석산염 3수화물 25g + 증류수 = 1L (모액 3)\n④ 모액(1) 350mL + 모액(2) 125mL + 모액(3) 20mL = 495mL",
+			"① 황산 250mL + 증류수 = 1L (모액 1)\n② 몰리브덴산암모늄 4수화물 100g + 증류수 = 1L (모액 2)\n③ 안티모니칼륨주석산염 3수화물 25g + 증류수 = 1L (모액 3)\n④ 모액(1) 350mL + 모액(2) 125mL + 모액(3) 20mL = 495mL",
 		batchVolumeL: 0.495,
 		ingredients: [
 			{ reagentNo: 3, amount: 87.5 },
@@ -310,7 +325,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		methodText: "수산화나트륨 100g + 증류수 = 5L",
 		batchVolumeL: 5,
 		ingredients: [{ reagentNo: 7, amount: 100 }],
-		deviceText: "Robochem 시리즈 (0.7L/월)",
+		deviceText: "Robochem 시리즈(TP, A4-TP, TP-2002) (0.7L/월)",
 		storage: "상온",
 		defaultMonthlyL: 0.7,
 		matchRules: { include: ["Robochem TP", "Robochem A4-TP", "Robochem TP-2002"] },
@@ -325,9 +340,13 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		methodText: "과황산칼륨 200g + 증류수 = 5L",
 		batchVolumeL: 5,
 		ingredients: [{ reagentNo: 11, amount: 200 }],
-		deviceText: "HATP-2000, HATP-4000",
+		deviceText: "HATP-2000, HATP-4000 (HATP-2000 7.2L/월, HATP-4000 2.88L/월)",
 		storage: "상온(암실)",
-		defaultMonthlyL: null,
+		defaultMonthlyL: 2.88,
+		deviceMonthlyOverrides: [
+			{ keyword: "HATP-2000", monthlyL: 7.2 },
+			{ keyword: "HATP-4000", monthlyL: 2.88 },
+		],
 		matchRules: { include: ["HATP-2000", "HATP-4000"] },
 	},
 	{
@@ -340,9 +359,13 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		methodText: "아스코르빈산 72g + 증류수 = 5L",
 		batchVolumeL: 5,
 		ingredients: [{ reagentNo: 23, amount: 72 }],
-		deviceText: "HATP-2000, HATP-4000",
+		deviceText: "HATP-2000, HATP-4000 (HATP-2000 2.88L/월, HATP-4000 1.44L/월)",
 		storage: "냉장(암실)",
-		defaultMonthlyL: null,
+		defaultMonthlyL: 1.44,
+		deviceMonthlyOverrides: [
+			{ keyword: "HATP-2000", monthlyL: 2.88 },
+			{ keyword: "HATP-4000", monthlyL: 1.44 },
+		],
 		matchRules: { include: ["HATP-2000", "HATP-4000"] },
 	},
 	{
@@ -353,7 +376,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		manufacturer: "HSKorea",
 		productName: "몰리브덴산 혼합용액",
 		methodText:
-			"몰리브덴산암모늄 4수화물 60g + 안티모니칼륨주석산염 3수화물 2.4g + 설파민산암모늄 50g + 95% 황산 825mL + 증류수 = 5L",
+			"몰리브덴산암모늄 4수화물 60g + 안티모니칼륨주석산염 3수화물 2.4g + 설파민산암모늄 50g + 황산 825mL + 증류수 = 5L",
 		batchVolumeL: 5,
 		ingredients: [
 			{ reagentNo: 12, amount: 60 },
@@ -374,7 +397,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		manufacturer: "HSKorea",
 		productName: "몰리브덴산 혼합용액",
 		methodText:
-			"몰리브덴산암모늄 4수화물 60g + 안티모니칼륨주석산염 3수화물 2.4g + 설파민산암모늄 50g + 95% 황산 602mL + 증류수 = 5L",
+			"몰리브덴산암모늄 4수화물 60g + 안티모니칼륨주석산염 3수화물 2.4g + 설파민산암모늄 50g + 황산 602mL + 증류수 = 5L",
 		batchVolumeL: 5,
 		ingredients: [
 			{ reagentNo: 12, amount: 60 },
@@ -409,7 +432,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		title: "[BL Process] 황산",
 		manufacturer: "BL Process",
 		productName: "황산 용액",
-		methodText: "95% 황산 300mL + 증류수 = 5L",
+		methodText: "황산 300mL + 증류수 = 5L",
 		batchVolumeL: 5,
 		ingredients: [{ reagentNo: 3, amount: 300 }],
 		deviceText: "MoniLyzer TP-1010",
@@ -442,7 +465,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		title: "[BL Process] 몰리브덴산 용액",
 		manufacturer: "BL Process",
 		productName: "몰리브덴산 용액",
-		methodText: "몰리브덴산암모늄 4수화물 175g + 구연산 1수화물 100g + 95% 황산 275mL + 증류수 = 5L",
+		methodText: "몰리브덴산암모늄 4수화물 175g + 구연산 1수화물 100g + 황산 275mL + 증류수 = 5L",
 		batchVolumeL: 5,
 		ingredients: [
 			{ reagentNo: 12, amount: 175 },
@@ -464,7 +487,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		methodText: "과황산칼륨 200g + 증류수 = 5L",
 		batchVolumeL: 5,
 		ingredients: [{ reagentNo: 11, amount: 200 }],
-		deviceText: "ECOWATCH 3400 (1.15L/월, 1.6mL/회×720회)",
+		deviceText: "ECOWATCH 3400 (1.15L/월)",
 		storage: "상온(암실)",
 		defaultMonthlyL: 1.15,
 		matchRules: { include: ["ECOWATCH 3400"] },
@@ -485,7 +508,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 			{ reagentNo: 14, amount: 75 },
 			{ reagentNo: 3, amount: 290 },
 		],
-		deviceText: "ECOWATCH 3400 (1.15L/월, 1.6mL/회×720회)",
+		deviceText: "ECOWATCH 3400 (1.15L/월)",
 		storage: "냉장(암실)",
 		defaultMonthlyL: 1.15,
 		matchRules: { include: ["ECOWATCH 3400"] },
@@ -500,7 +523,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		methodText: "아스코르빈산 540g + 증류수 = 5L",
 		batchVolumeL: 5,
 		ingredients: [{ reagentNo: 23, amount: 540 }],
-		deviceText: "ECOWATCH 3400 (1.15L/월, 1.6mL/회×720회)",
+		deviceText: "ECOWATCH 3400 (1.15L/월)",
 		storage: "냉장(암실)",
 		defaultMonthlyL: 1.15,
 		matchRules: { include: ["ECOWATCH 3400"] },
@@ -515,7 +538,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		methodText: "황산 290mL + 증류수 = 5L",
 		batchVolumeL: 5,
 		ingredients: [{ reagentNo: 3, amount: 290 }],
-		deviceText: "ECOWATCH 3400 (1.15L/월, 1.6mL/회×720회)",
+		deviceText: "ECOWATCH 3400 (1.15L/월)",
 		storage: "상온",
 		defaultMonthlyL: 1.15,
 		matchRules: { include: ["ECOWATCH 3400"] },
@@ -535,7 +558,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 			{ reagentNo: 11, amount: 150 },
 			{ reagentNo: 7, amount: 200 },
 		],
-		deviceText: "Robochem A2-TN(구형), A4-TN·TN-2060(신형) (1.5L/월)",
+		deviceText: "Robochem 시리즈(A2-TN, TN-2060) (1.5L/월)",
 		storage: "상온(암실)",
 		defaultMonthlyL: 1.5,
 		matchRules: { include: ["Robochem A2-TN", "Robochem A4-TN", "Robochem TN-2060"] },
@@ -550,7 +573,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		methodText: "염산 120mL + 증류수 1,920mL = 2,040mL",
 		batchVolumeL: 2.04,
 		ingredients: [{ reagentNo: 1, amount: 120 }],
-		deviceText: "Robochem A2-TN(구형), A4-TN·TN-2060(신형) (2.9L/월)",
+		deviceText: "Robochem 시리즈(A2-TN, TN-2060) (2.9L/월)",
 		storage: "상온",
 		defaultMonthlyL: 2.9,
 		matchRules: { include: ["Robochem A2-TN", "Robochem A4-TN", "Robochem TN-2060"] },
@@ -618,7 +641,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		title: "[BL Process] 완충 용액",
 		manufacturer: "BL Process",
 		productName: "완충 용액",
-		methodText: "염화암모늄 750g + 28% 암모니아수 134.4mL + 증류수 = 5L",
+		methodText: "염화암모늄 750g + 암모니아수 134.4mL + 증류수 = 5L",
 		batchVolumeL: 5,
 		ingredients: [
 			{ reagentNo: 16, amount: 750 },
@@ -695,7 +718,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 			{ reagentNo: 11, amount: 150 },
 			{ reagentNo: 7, amount: 200 },
 		],
-		deviceText: "ECOWATCH 3300 (0.4L/월, 0.56mL/회×720회)",
+		deviceText: "ECOWATCH 3300 (0.4L/월)",
 		storage: "상온(암실)",
 		defaultMonthlyL: 0.4,
 		matchRules: { include: ["ECOWATCH 3300"] },
@@ -710,7 +733,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		methodText: "진한 염산 55mL + 증류수 400mL = 455mL",
 		batchVolumeL: 0.455,
 		ingredients: [{ reagentNo: 2, amount: 55 }],
-		deviceText: "ECOWATCH 3300 (0.81L/월, 1.12mL/회×720회)",
+		deviceText: "ECOWATCH 3300 (0.81L/월)",
 		storage: "상온",
 		defaultMonthlyL: 0.81,
 		matchRules: { include: ["ECOWATCH 3300"] },
@@ -723,8 +746,8 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		number: 1,
 		title: "[BL Process] Bi Coplate Electrolyte",
 		manufacturer: "BL Process",
-		productName: "비스무트 공도금 전해질",
-		methodText: "아세트산나트륨 82g + 빙초산 60mL + 비스무트 표준원액(1,000 ppm) 5mL + 증류수 = 5L",
+		productName: "비스무트 전해질",
+		methodText: "아세트산나트륨 82g + 빙초산 60mL + 비스무트 표준원액 5mL + 증류수 = 5L",
 		batchVolumeL: 5,
 		ingredients: [
 			{ reagentNo: 29, amount: 82 },
@@ -743,7 +766,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		title: "[BL Process] Bi Plating Solution (100 ppm Bi in 0.1M HNO3)",
 		manufacturer: "BL Process",
 		productName: "비스무트 도금액",
-		methodText: "비스무트 표준원액(1,000 ppm) 500mL + 70% 질산 31.7mL + 증류수 = 5L",
+		methodText: "비스무트 표준원액 500mL + 질산 31.7mL + 증류수 = 5L",
 		batchVolumeL: 5,
 		ingredients: [
 			{ reagentNo: 35, amount: 500 },
@@ -761,7 +784,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		title: "[BL Process] Zn 5 ppm + Cd & Pb 0.1 ppm in 0.1M HNO3 (Standard 1)",
 		manufacturer: "BL Process",
 		productName: "중금속 표준용액 1",
-		methodText: "아연 표준원액 5mL + 카드뮴 표준원액 0.1mL + 납 표준원액 0.1mL + 70% 질산 6.34mL + 증류수 = 1L",
+		methodText: "아연 표준원액 5mL + 카드뮴 표준원액 0.1mL + 납 표준원액 0.1mL + 질산 6.34mL + 증류수 = 1L",
 		batchVolumeL: 1,
 		ingredients: [
 			{ reagentNo: 36, amount: 5 },
@@ -781,7 +804,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		title: "[BL Process] Cu 0.1 ppm in 0.1M HNO3 (Standard 2)",
 		manufacturer: "BL Process",
 		productName: "중금속 표준용액 2",
-		methodText: "구리 표준원액(1,000 ppm) 0.1mL + 70% 질산 6.34mL + 증류수 = 1L",
+		methodText: "구리 표준원액 0.1mL + 질산 6.34mL + 증류수 = 1L",
 		batchVolumeL: 1,
 		ingredients: [
 			{ reagentNo: 39, amount: 0.1 },
@@ -813,8 +836,8 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		number: 6,
 		title: "[BL Process] 5 ppm Ga in 0.1M HNO3",
 		manufacturer: "BL Process",
-		productName: "갈륨(5 ppm) 용액",
-		methodText: "갈륨 표준원액(1,000 ppm) 5mL + 70% 질산 6.34mL + 증류수 = 1L",
+		productName: "갈륨 용액",
+		methodText: "갈륨 표준원액 5mL + 질산 6.34mL + 증류수 = 1L",
 		batchVolumeL: 1,
 		ingredients: [
 			{ reagentNo: 40, amount: 5 },
@@ -878,7 +901,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		matchRules: { include: ["MoniLyzer-Phenol"] },
 	},
 
-	// ======================== 생물감시 (1종) ========================
+	// ======================== 생물감시 (3종) ========================
 	{
 		id: "bio-1",
 		category: "생물감시",
@@ -897,7 +920,44 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		deviceText: "물벼룩 생물감시장치 (10L/월)",
 		storage: "상온",
 		defaultMonthlyL: 10,
-		matchRules: { include: ["Daphnia"] },
+		matchRules: { include: ["Daphnia", "DaphTOX"] },
+	},
+	{
+		id: "bio-2",
+		category: "생물감시",
+		number: 2,
+		title: "[HSKorea] 미생물 배양액",
+		manufacturer: "HSKorea",
+		productName: "배양액",
+		methodText: "글루코즈 2g + 글루타믹산 2g + 수산화나트륨 0.544g + 증류수 = 20L",
+		batchVolumeL: 20,
+		ingredients: [
+			{ reagentNo: 41, amount: 2 },
+			{ reagentNo: 42, amount: 2 },
+			{ reagentNo: 7, amount: 0.544 },
+		],
+		deviceText: "미생물 생물감시장치 (52L/월)",
+		storage: "상온",
+		defaultMonthlyL: 52,
+		matchRules: { include: ["HATOX"] },
+	},
+	{
+		id: "bio-3",
+		category: "생물감시",
+		number: 3,
+		title: "[동문이엔티] 염화나트륨 용액",
+		manufacturer: "동문이엔티",
+		productName: "소금물 용액",
+		methodText: "NaCl 1kg + 티오황산나트륨 0.015g + 증류수 = 5L",
+		batchVolumeL: 5,
+		ingredients: [
+			{ reagentNo: 43, amount: 1000 },
+			{ reagentNo: 44, amount: 0.015 },
+		],
+		deviceText: "발광박테리아 생물감시장치 (6.5L/월)",
+		storage: "상온",
+		defaultMonthlyL: 6.5,
+		matchRules: { include: ["iTOX"] },
 	},
 
 	// ======================== STD (4종) ========================
@@ -911,7 +971,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		methodText: "프탈산수소칼륨 4.25g + 증류수 = 2L",
 		batchVolumeL: 2,
 		ingredients: [{ reagentNo: 31, amount: 4.25 }],
-		deviceText: "TOC 측정기 공통",
+		deviceText: "",
 		storage: "냉장(암실)",
 		defaultMonthlyL: null,
 	},
@@ -925,7 +985,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		methodText: "질산칼륨 7.218g + 증류수 = 1L",
 		batchVolumeL: 1,
 		ingredients: [{ reagentNo: 32, amount: 7.218 }],
-		deviceText: "TN 측정기 공통",
+		deviceText: "",
 		storage: "냉장(암실)",
 		defaultMonthlyL: null,
 	},
@@ -939,7 +999,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		methodText: "인산이수소칼륨 0.439g + 증류수 = 1L",
 		batchVolumeL: 1,
 		ingredients: [{ reagentNo: 33, amount: 0.439 }],
-		deviceText: "TP 측정기 공통",
+		deviceText: "",
 		storage: "냉장(암실)",
 		defaultMonthlyL: null,
 	},
@@ -956,7 +1016,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 			{ reagentNo: 4, amount: 40 },
 			{ reagentNo: 34, amount: 1.01 },
 		],
-		deviceText: "Phenol 측정기 공통",
+		deviceText: "",
 		storage: "냉장(암실)",
 		defaultMonthlyL: null,
 	},
@@ -1016,4 +1076,102 @@ export function matchStationRecipes(
 	}
 
 	return results;
+}
+
+const MANUAL_TO_ORDER_CATEGORY: Record<ManualCategory, ReagentCategory> = {
+	TOC: "TOC",
+	TP: "TP",
+	TN: "TN",
+	Phenol: "Phenol",
+	HM: "중금속",
+	생물감시: "기타",
+	STD: "기타",
+};
+
+const ORDER_CATEGORY_RANK: Record<ReagentCategory, number> = {
+	TOC: 0,
+	TP: 1,
+	TN: 2,
+	Phenol: 3,
+	중금속: 4,
+	기타: 5,
+};
+
+/** MANUAL_RECIPES 기반 주문 시트용 행 스펙 목록 */
+export const MANUAL_ORDER_SPECS: ReagentRowSpec[] = MANUAL_RECIPES.map(
+	(recipe): ReagentRowSpec => {
+		const category = MANUAL_TO_ORDER_CATEGORY[recipe.category];
+		const device = recipe.deviceText
+			.replace(/\s*\([^)]*L\/월[^)]*\)/g, "")
+			.trim();
+		const reagentName =
+			recipe.category === "Phenol" || recipe.category === "HM"
+				? recipe.productName
+				: recipe.title.replace(/^\[[^\]]+\]\s*/, "").trim();
+		const defaultVolume =
+			recipe.batchVolumeL >= 10
+				? 10
+				: recipe.batchVolumeL >= 5
+					? 5
+					: recipe.batchVolumeL >= 2
+						? 2
+						: 1;
+		const manualAvg = recipe.deviceMonthlyOverrides
+			? recipe.deviceMonthlyOverrides
+					.map((o) => `${o.keyword.replace(/^HA[A-Z]+-/, "")}: ${o.monthlyL}`)
+					.join(" / ")
+			: recipe.defaultMonthlyL != null
+				? String(recipe.defaultMonthlyL)
+				: "";
+		return {
+			id: recipe.id,
+			category,
+			device,
+			company: recipe.manufacturer,
+			reagentName,
+			lastYearAvg: "",
+			manualAvg,
+			defaultVolume,
+		};
+	},
+).sort((a, b) => ORDER_CATEGORY_RANK[a.category] - ORDER_CATEGORY_RANK[b.category]);
+
+/**
+ * 그룹 목록 + DB 측정소 목록을 기반으로 그룹별 사용 시약 rowId(녹색 셀) 자동 계산
+ * (reagentManual.ts의 matchStationRecipes 규칙을 그대로 사용)
+ */
+export function computeGroupGreenRows(
+	groups: StationGroupConfig[],
+	stations: Station[],
+): Record<string, string[]> {
+	const normalizeName = (name: string) =>
+		name.replace(/\s+/g, "").replace(/측정소|국가망|소규모/g, "");
+	const findStation = (stName: string): Station | undefined => {
+		const exact = stations.find((s) => s.name === stName);
+		if (exact) return exact;
+		const target = normalizeName(stName);
+		return stations.find((s) => {
+			const norm = normalizeName(s.name);
+			return norm === target || norm.includes(target) || target.includes(norm);
+		});
+	};
+
+	const result: Record<string, string[]> = {};
+	for (const group of groups) {
+		const rowSet = new Set<string>();
+		for (const stName of group.stationNames) {
+			const station = findStation(stName);
+			if (!station) continue;
+			const insts = parseStationArray<string>(station.instruments);
+			const matched = matchStationRecipes(insts, {});
+			for (const { recipe } of matched) {
+				if (recipe.category !== "STD" && recipe.category !== "생물감시") {
+					rowSet.add(recipe.id);
+				}
+			}
+		}
+		result[group.name] = Array.from(rowSet);
+	}
+
+	return result;
 }
