@@ -192,6 +192,7 @@ export default function ReagentsPage() {
 
 	const specRows: ReagentRowSpec[] = useMemo(() => {
 		const used = new Set<string>([
+			"tp-10",
 			"std-1",
 			"std-2",
 			"std-3",

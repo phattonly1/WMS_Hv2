@@ -628,7 +628,7 @@ export default function ContractsPage() {
 						title="선정 구매내역서 + 업체별 요약 + 마스터 단가표 3시트 엑셀 내보내기"
 					>
 						<FileSpreadsheet size={14} />
-						<span className="hidden lg:inline">설계내역서</span>
+						<span className="hidden lg:inline">산출내역서</span>
 					</button>
 				</div>
 			</header>

@@ -240,8 +240,8 @@ function buildWorksheetXml({
 }: BuildSheetParams): string {
 	const rowsXml: string[] = [];
 
-	// B=2, C=3, D=4, E=5, F=6, G=7, 측정소 시작=8(H열)
-	const firstPersonColNum = 8;
+	// B=2, C=3, D=4, E=5, 측정소 시작=6(F열)
+	const firstPersonColNum = 6;
 	const personCount = peopleList.length;
 	const lastPersonColNum = firstPersonColNum + personCount - 1;
 	const sumColNum = lastPersonColNum + 1;
@@ -257,8 +257,6 @@ function buildWorksheetXml({
 		makeInlineStrCell("C", 2, 2, "측정기기"),
 		makeInlineStrCell("D", 2, 2, "회사명"),
 		makeInlineStrCell("E", 2, 2, "제조시약명"),
-		makeInlineStrCell("F", 2, 2, "작년 주문량\n(1달, 기기 당)"),
-		makeInlineStrCell("G", 2, 2, "매뉴얼\n(1달, 기기 당)"),
 		...peopleList.map((person, pIdx) =>
 			makeInlineStrCell(
 				colNumberToLetter(firstPersonColNum + pIdx),
@@ -298,13 +296,6 @@ function buildWorksheetXml({
 			mergeRefs.push(`C${rNum}:E${rNum}`);
 		}
 
-		const isStdSolution =
-			spec.id.startsWith("etc-std-") ||
-			(!spec.reagentName && !spec.manualAvg && Boolean(spec.lastYearAvg));
-		if (isStdSolution) {
-			mergeRefs.push(`F${rNum}:G${rNum}`);
-		}
-
 		const rowCells: string[] = [];
 
 		// B열: 측정항목 (병합 시작점에만 텍스트)
@@ -321,29 +312,11 @@ function buildWorksheetXml({
 			makeInlineStrCell("E", rNum, cdeStyle, spec.reagentName || ""),
 		);
 
-		// F, G열: 작년 주문량, 매뉴얼
-		const fgTextStyle = isLastRow ? 7 : 6;
-		if (isStdSolution) {
-			rowCells.push(
-				makeInlineStrCell("F", rNum, fgTextStyle, spec.lastYearAvg || ""),
-			);
-			rowCells.push(makeInlineStrCell("G", rNum, fgTextStyle, ""));
-		} else {
-			rowCells.push(
-				makeNumOrStrCell("F", rNum, isLastRow ? 7 : 17, spec.lastYearAvg || ""),
-			);
-			rowCells.push(
-				makeNumOrStrCell("G", rNum, isLastRow ? 7 : 17, spec.manualAvg || ""),
-			);
-		}
-
 		// 측정소 셀 (동적 개수)
 		let rowTotalL = 0;
 		peopleList.forEach((person, pIdx) => {
 			const colLetter = colNumberToLetter(firstPersonColNum + pIdx);
-			const isGreen =
-				(personGreenRows[person]?.includes(spec.id) ?? false) ||
-				isStdSolution;
+			const isGreen = personGreenRows[person]?.includes(spec.id) ?? false;
 			const cellStyle = isGreen ? (isLastRow ? 9 : 8) : isLastRow ? 11 : 10;
 
 			if (isSummaryView) {
@@ -399,8 +372,6 @@ function buildWorksheetXml({
     <col min="3" max="3" width="18" customWidth="1"/>
     <col min="4" max="4" width="10.5" customWidth="1"/>
     <col min="5" max="5" width="24" customWidth="1"/>
-    <col min="6" max="6" width="11.5" customWidth="1"/>
-    <col min="7" max="7" width="9.5" customWidth="1"/>
     <col min="${firstPersonColNum}" max="${lastPersonColNum}" width="11" customWidth="1"/>
     <col min="${sumColNum}" max="${sumColNum}" width="7.5" customWidth="1"/>
   </cols>

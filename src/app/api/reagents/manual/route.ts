@@ -17,8 +17,8 @@ export interface ExcelManualRecipe {
 
 const SHEET_TO_CATEGORY: [string, string][] = [
 	["xl/worksheets/sheet3.xml", "TOC"],
-	["xl/worksheets/sheet4.xml", "TP"],
-	["xl/worksheets/sheet5.xml", "TN"],
+	["xl/worksheets/sheet4.xml", "TN"],
+	["xl/worksheets/sheet5.xml", "TP"],
 	["xl/worksheets/sheet6.xml", "HM"],
 	["xl/worksheets/sheet7.xml", "Phenol"],
 	["xl/worksheets/sheet8.xml", "생물감시"],

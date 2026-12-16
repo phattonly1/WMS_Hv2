@@ -249,21 +249,6 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		id: "tp-2",
 		category: "TP",
 		number: 2,
-		title: "[백년기술] 아스코르빈산(신형)",
-		manufacturer: "백년기술",
-		productName: "아스코르빈산 용액",
-		methodText: "아스코르빈산 250g + 증류수 = 5L",
-		batchVolumeL: 5,
-		ingredients: [{ reagentNo: 23, amount: 250 }],
-		deviceText: "Robochem 신형(A4-TP, TP-2002) (0.73L/월)",
-		storage: "냉장(암실)",
-		defaultMonthlyL: 0.73,
-		matchRules: { include: ["Robochem A4-TP", "Robochem TP-2002"] },
-	},
-	{
-		id: "tp-3",
-		category: "TP",
-		number: 3,
 		title: "[백년기술] 아스코르빈산(구형)",
 		manufacturer: "백년기술",
 		productName: "아스코르빈산 용액",
@@ -276,29 +261,24 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		matchRules: { include: ["Robochem TP"], exclude: ["A4-TP", "Robochem TP-2002"] },
 	},
 	{
-		id: "tp-4",
+		id: "tp-3",
 		category: "TP",
-		number: 4,
-		title: "[백년기술] 몰리브덴산 혼합용액(신형)",
+		number: 3,
+		title: "[백년기술] 아스코르빈산(신형)",
 		manufacturer: "백년기술",
-		productName: "몰리브덴산 혼합용액",
-		methodText:
-			"① 몰리브덴산암모늄 4수화물 25g + 증류수 = 250mL (모액 1)\n② 안티모니칼륨주석산염 3수화물 2.5g + 증류수 = 100mL (모액 2)\n③ 황산 184mL + 모액(1) 250mL + 모액(2) 40mL + 증류수 = 2L",
-		batchVolumeL: 2,
-		ingredients: [
-			{ reagentNo: 12, amount: 25 },
-			{ reagentNo: 13, amount: 1 },
-			{ reagentNo: 3, amount: 184 },
-		],
-		deviceText: "Robochem 신형(A4-TP, TP-2002) (0.4L/월)",
+		productName: "아스코르빈산 용액",
+		methodText: "아스코르빈산 250g + 증류수 = 5L",
+		batchVolumeL: 5,
+		ingredients: [{ reagentNo: 23, amount: 250 }],
+		deviceText: "Robochem 신형(A4-TP, TP-2002) (0.73L/월)",
 		storage: "냉장(암실)",
-		defaultMonthlyL: 0.4,
+		defaultMonthlyL: 0.73,
 		matchRules: { include: ["Robochem A4-TP", "Robochem TP-2002"] },
 	},
 	{
-		id: "tp-5",
+		id: "tp-4",
 		category: "TP",
-		number: 5,
+		number: 4,
 		title: "[백년기술] 몰리브덴산 혼합용액(구형)",
 		manufacturer: "백년기술",
 		productName: "몰리브덴산 혼합용액",
@@ -314,6 +294,26 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		storage: "냉장(암실)",
 		defaultMonthlyL: 0.4,
 		matchRules: { include: ["Robochem TP"], exclude: ["A4-TP", "Robochem TP-2002"] },
+	},
+	{
+		id: "tp-5",
+		category: "TP",
+		number: 5,
+		title: "[백년기술] 몰리브덴산 혼합용액(신형)",
+		manufacturer: "백년기술",
+		productName: "몰리브덴산 혼합용액",
+		methodText:
+			"① 몰리브덴산암모늄 4수화물 25g + 증류수 = 250mL (모액 1)\n② 안티모니칼륨주석산염 3수화물 2.5g + 증류수 = 100mL (모액 2)\n③ 황산 184mL + 모액(1) 250mL + 모액(2) 40mL + 증류수 = 2L",
+		batchVolumeL: 2,
+		ingredients: [
+			{ reagentNo: 12, amount: 25 },
+			{ reagentNo: 13, amount: 1 },
+			{ reagentNo: 3, amount: 184 },
+		],
+		deviceText: "Robochem 신형(A4-TP, TP-2002) (0.4L/월)",
+		storage: "냉장(암실)",
+		defaultMonthlyL: 0.4,
+		matchRules: { include: ["Robochem A4-TP", "Robochem TP-2002"] },
 	},
 	{
 		id: "tp-6",
@@ -694,7 +694,7 @@ export const MANUAL_RECIPES: ManualRecipe[] = [
 		id: "tn-9",
 		category: "TN",
 		number: 9,
-		title: "클리닝 용액",
+		title: "[BL Process] 클리닝 용액",
 		manufacturer: "BL Process",
 		productName: "클리닝 용액",
 		methodText: "에탄올(99.9%) 1,250mL + 증류수 = 5L",
@@ -1103,6 +1103,7 @@ export const MANUAL_ORDER_SPECS: ReagentRowSpec[] = MANUAL_RECIPES.map(
 		const category = MANUAL_TO_ORDER_CATEGORY[recipe.category];
 		const device = recipe.deviceText
 			.replace(/\s*\([^)]*L\/월[^)]*\)/g, "")
+			.replace(/\s*생물감시장치/g, "")
 			.trim();
 		const reagentName =
 			recipe.category === "Phenol" || recipe.category === "HM"
