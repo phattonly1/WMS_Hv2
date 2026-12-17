@@ -5,11 +5,11 @@ import {
 	ArrowLeft,
 	BookOpen,
 	ClipboardList,
+	CloudUpload,
 	Download,
 	FileSpreadsheet,
 	FileText,
 	Layers,
-	Monitor,
 	PackageCheck,
 	Scale,
 	Upload,
@@ -21,11 +21,16 @@ import { toast } from "sonner";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import BomDiagramGuideTab from "./components/BomDiagramGuideTab";
 import HandoverBriefingTab from "./components/HandoverBriefingTab";
+import MobileStockView from "./components/MobileStockView";
 import ProcurementWorkspaceTab, {
 	type ListScopeFilter,
 } from "./components/ProcurementWorkspaceTab";
 import SpecTemplateTab from "./components/SpecTemplateTab";
-import { downloadContractsXlsx, exportHandoverJson } from "./exportContracts";
+import {
+	downloadContractsXlsx,
+	downloadSpecXlsx,
+	exportHandoverJson,
+} from "./exportContracts";
 import {
 	type ActiveTab,
 	type BomDataset,
@@ -34,6 +39,7 @@ import {
 	createDefaultPlanState,
 	formatWon,
 	type HandoverPlanState,
+	isDiscontinuedItem,
 	type PlanLineEntry,
 	parseBaseQty,
 	resolveUnitPrice,
@@ -44,6 +50,7 @@ export default function ContractsPage() {
 	const [items, setItems] = useState<ConsumableItem[]>([]);
 	const [bomData, setBomData] = useState<BomDataset>({});
 	const [loading, setLoading] = useState(true);
+	const [isSavingDb, setIsSavingDb] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [isMobileBlocked, setIsMobileBlocked] = useState<boolean>(false);
 	const [scrollProgress, setScrollProgress] = useState<number>(0);
@@ -186,29 +193,84 @@ export default function ContractsPage() {
 			fetch("/data/bom_handover.json")
 				.then((res) => (res.ok ? (res.json() as Promise<BomDataset>) : {}))
 				.catch(() => ({}) as BomDataset),
+			fetch("/api/contracts/plan")
+				.then((res) =>
+					res.ok
+						? (res.json() as Promise<{
+								plan: Partial<HandoverPlanState> | null;
+								updatedAt: string | null;
+							}>)
+						: { plan: null, updatedAt: null },
+				)
+				.catch(() => ({ plan: null, updatedAt: null })),
 		])
-			.then(([masterItems, bomJson]) => {
+			.then(([masterItems, bomJson, dbRes]) => {
 				if (cancelled) return;
 				setItems(masterItems);
 				setBomData(bomJson);
 
 				const defaultState = createDefaultPlanState(masterItems);
+				const mergePlan = (
+					parsed: Partial<HandoverPlanState>,
+				): HandoverPlanState => {
+					const mergedEntries = {
+						...defaultState.entries,
+						...(parsed.entries ?? {}),
+					};
+					if ((parsed.version ?? 1) < 2) {
+						for (const item of masterItems) {
+							const cur = mergedEntries[item.id];
+							if (isDiscontinuedItem(item) && cur) {
+								mergedEntries[item.id] = {
+									...cur,
+									selected: false,
+								};
+							}
+						}
+					}
+					return {
+						...defaultState,
+						...parsed,
+						version: 2,
+						mfgMemos: {
+							...defaultState.mfgMemos,
+							...(parsed.mfgMemos ?? {}),
+						},
+						checkedActionIds: Array.isArray(parsed.checkedActionIds)
+							? parsed.checkedActionIds
+							: [],
+						entries: mergedEntries,
+					};
+				};
+
 				try {
 					const raw = window.localStorage.getItem(STORAGE_KEY);
-					if (raw) {
-						const parsed = JSON.parse(raw) as Partial<HandoverPlanState>;
-						setPlan({
-							...defaultState,
-							...parsed,
-							mfgMemos: {
-								...defaultState.mfgMemos,
-								...(parsed.mfgMemos ?? {}),
-							},
-							checkedActionIds: Array.isArray(parsed.checkedActionIds)
-								? parsed.checkedActionIds
-								: [],
-							entries: { ...defaultState.entries, ...(parsed.entries ?? {}) },
-						});
+					const localParsed = raw
+						? (JSON.parse(raw) as Partial<HandoverPlanState>)
+						: null;
+					const dbParsed = dbRes?.plan ?? null;
+
+					const localTime = localParsed?.updatedAt
+						? Date.parse(localParsed.updatedAt)
+						: 0;
+					const dbTime =
+						dbParsed?.updatedAt || dbRes?.updatedAt
+							? Date.parse(dbParsed?.updatedAt || dbRes?.updatedAt || "")
+							: 0;
+
+					if (dbParsed && (!localParsed || dbTime > localTime)) {
+						const hydrated = mergePlan(dbParsed);
+						setPlan(hydrated);
+						try {
+							window.localStorage.setItem(
+								STORAGE_KEY,
+								JSON.stringify(hydrated),
+							);
+						} catch {
+							// ignore
+						}
+					} else if (localParsed) {
+						setPlan(mergePlan(localParsed));
 					} else {
 						setPlan(defaultState);
 					}
@@ -234,25 +296,72 @@ export default function ContractsPage() {
 		};
 	}, []);
 
-	// plan 변경 시 localStorage 자동 저장
+	// plan 변경 시 localStorage 디바운스 자동 저장 (체크박스/입력 반응속도 개선)
+	const saveTimerRef = useRef<number | null>(null);
+	useEffect(() => {
+		if (!plan || loading) return;
+		if (saveTimerRef.current !== null) {
+			window.clearTimeout(saveTimerRef.current);
+		}
+		saveTimerRef.current = window.setTimeout(() => {
+			try {
+				window.localStorage.setItem(STORAGE_KEY, JSON.stringify(plan));
+			} catch {
+				// ignore storage quota errors
+			}
+		}, 300);
+		return () => {
+			if (saveTimerRef.current !== null) {
+				window.clearTimeout(saveTimerRef.current);
+			}
+		};
+	}, [plan, loading]);
+
 	const commitPlan = useCallback(
 		(updater: (prev: HandoverPlanState) => HandoverPlanState) => {
 			setPlan((prev) => {
 				if (!prev) return prev;
-				const next = {
+				return {
 					...updater(prev),
 					updatedAt: new Date().toISOString(),
 				};
-				try {
-					window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-				} catch {
-					// ignore storage quota errors
-				}
-				return next;
 			});
 		},
 		[],
 	);
+
+	const handleSaveToDb = useCallback(async () => {
+		if (!plan || isSavingDb) return;
+		setIsSavingDb(true);
+		try {
+			const payload: HandoverPlanState = {
+				...plan,
+				updatedAt: new Date().toISOString(),
+			};
+			const res = await fetch("/api/contracts/plan", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ plan: payload }),
+			});
+			const data = (await res.json()) as { ok?: boolean; error?: string };
+			if (!res.ok || !data.ok) {
+				throw new Error(data.error || "DB 저장에 실패했습니다.");
+			}
+			setPlan(payload);
+			try {
+				window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+			} catch {
+				// ignore
+			}
+			toast.success("Supabase DB에 저장되었습니다.");
+		} catch (err) {
+			toast.error(
+				err instanceof Error ? err.message : "DB 저장 중 오류가 발생했습니다.",
+			);
+		} finally {
+			setIsSavingDb(false);
+		}
+	}, [plan, isSavingDb]);
 
 	const handleUpdatePlanMeta = useCallback(
 		(patch: Partial<HandoverPlanState>) => {
@@ -460,39 +569,17 @@ export default function ContractsPage() {
 		[setActiveTab],
 	);
 
-	// 모바일 또는 1024px 미만 환경 접근 시 런처 스타일 PC 전용 차단 안내 노출
+	// 모바일 또는 1024px 미만 환경: 현장 재고 파악 전용 모바일 뷰
 	if (isMobileBlocked) {
 		return (
-			<div className="min-h-dvh flex flex-col items-center justify-center p-6 bg-[#f8fafc] dark:bg-[#09090b] text-[#0f172a] dark:text-[#f4f4f5] relative transition-colors">
-				<div
-					className="absolute inset-0 pointer-events-none opacity-[0.03] dark:invert"
-					style={{
-						backgroundImage: "radial-gradient(#09090b 1px, transparent 1px)",
-						backgroundSize: "20px 20px",
-					}}
-				/>
-				<div className="relative z-10 w-full max-w-sm rounded-2xl border border-[#e2e8f0] dark:border-[#222228] bg-white dark:bg-[#111115] p-6 text-center shadow-sm space-y-4">
-					<div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#2563eb]/10 border border-[#2563eb]/20 text-[#2563eb] dark:text-[#60a5fa]">
-						<Monitor size={22} />
-					</div>
-					<div className="space-y-1.5">
-						<h1 className="text-base font-bold text-[#0f172a] dark:text-white break-keep">
-							PC 전용 기능
-						</h1>
-						<p className="text-xs sm:text-sm text-[#64748b] dark:text-[#a1a1aa] leading-relaxed break-keep">
-							구매계약 워크스페이스는 다열 단가표·엑셀 설계 작업 특성상 PC 버전
-							브라우저(1024px 이상)에서 실행해 주세요.
-						</p>
-					</div>
-					<Link
-						href="/dashboard"
-						className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#2563eb] px-4 text-xs font-bold text-white hover:bg-[#1d4ed8] transition-colors"
-					>
-						<ArrowLeft size={15} />
-						<span>대시보드로 돌아가기</span>
-					</Link>
-				</div>
-			</div>
+			<MobileStockView
+				items={items}
+				plan={plan}
+				loading={loading}
+				isSavingDb={isSavingDb}
+				onUpdateEntry={handleUpdateEntry}
+				onSaveToDb={handleSaveToDb}
+			/>
 		);
 	}
 
@@ -622,10 +709,34 @@ export default function ContractsPage() {
 
 					<button
 						type="button"
+						onClick={handleSaveToDb}
+						disabled={!plan || isSavingDb}
+						className="h-8 px-2.5 xl:px-3 rounded-lg bg-[#f1f5f9] dark:bg-[#16161c] border border-[#10b981]/40 text-xs font-bold text-[#059669] dark:text-[#34d399] hover:bg-[#10b981]/10 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50"
+						title="현재 작업 내용을 Supabase DB에 저장"
+					>
+						<CloudUpload size={14} />
+						<span className="hidden lg:inline">
+							{isSavingDb ? "저장 중..." : "DB 저장"}
+						</span>
+					</button>
+
+					<button
+						type="button"
+						onClick={() => plan && downloadSpecXlsx(items, plan)}
+						disabled={!plan || items.length === 0}
+						className="h-8 px-2.5 xl:px-3 rounded-lg bg-[#0f766e] hover:bg-[#115e59] text-white font-bold text-xs inline-flex items-center gap-1.5 transition-all active:scale-95 whitespace-nowrap disabled:opacity-50"
+						title="선정 품목 제조사별 물품 규격서(.xlsx) 다운로드"
+					>
+						<FileText size={14} />
+						<span className="hidden lg:inline">규격서</span>
+					</button>
+
+					<button
+						type="button"
 						onClick={() => plan && downloadContractsXlsx(items, plan)}
 						disabled={!plan || items.length === 0}
 						className="h-8 px-2.5 xl:px-3 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-bold text-xs inline-flex items-center gap-1.5 transition-all active:scale-95 whitespace-nowrap disabled:opacity-50"
-						title="선정 구매내역서 + 업체별 요약 + 마스터 단가표 3시트 엑셀 내보내기"
+						title="선정 품목 산출내역서(.xlsx) 다운로드"
 					>
 						<FileSpreadsheet size={14} />
 						<span className="hidden lg:inline">산출내역서</span>
@@ -633,8 +744,8 @@ export default function ContractsPage() {
 				</div>
 			</header>
 
-			{/* 풀와이드 max-w-7xl 본문 레이아웃 (사이드바 제거) */}
-			<div className="flex-1 max-w-7xl mx-auto w-full pt-4 px-4 relative z-10">
+			{/* 풀와이드 max-w-[1440px] 본문 레이아웃 (사이드바 제거) */}
+			<div className="flex-1 max-w-[1440px] mx-auto w-full pt-4 px-4 relative z-10">
 				<main className="min-w-0 pb-24 space-y-4">
 					{/* 상단 컴팩트 KPI 요약 바 (구매 · 예산 산출 탭 전용) */}
 					{activeTab === "procurement" && (

@@ -8,8 +8,6 @@ import {
 	BookOpen,
 	CheckSquare,
 	FilterX,
-	Minus,
-	Plus,
 	Search,
 	Square,
 } from "lucide-react";
@@ -19,6 +17,7 @@ import {
 	type ConsumableItem,
 	formatWon,
 	type HandoverPlanState,
+	isDiscontinuedItem,
 	MANUFACTURER_BADGE,
 	PART_GROUPS,
 	type PlanLineEntry,
@@ -268,11 +267,14 @@ export default function ProcurementWorkspaceTab({
 				const sb = getSpentAmt(b);
 				return sa !== sb ? (sa - sb) * dirMul : a.id - b.id;
 			}
-			// 기본 정렬: 통합 현황 제조사 순 → (HSKorea는 부품번호 순, 그 외는 단가확정 우선) → ID 순
+			// 기본 정렬: 통합 현황 제조사 순 → (HSKorea·YSI는 부품번호 순, 그 외는 단가확정 우선) → ID 순
 			const mfgA = MFG_SORT_ORDER[a.manufacturer] ?? 99;
 			const mfgB = MFG_SORT_ORDER[b.manufacturer] ?? 99;
 			if (mfgA !== mfgB) return mfgA - mfgB;
-			if (a.manufacturer === "HSKorea" && b.manufacturer === "HSKorea") {
+			if (
+				(a.manufacturer === "HSKorea" || a.manufacturer === "YSI") &&
+				a.manufacturer === b.manufacturer
+			) {
 				const pnA = a.partNumber?.trim() || "";
 				const pnB = b.partNumber?.trim() || "";
 				if (pnA && !pnB) return -1;
@@ -282,6 +284,18 @@ export default function ProcurementWorkspaceTab({
 					if (cmp !== 0) return cmp;
 				}
 				return a.id - b.id;
+			}
+			if (a.manufacturer === "윌로펌프" && b.manufacturer === "윌로펌프") {
+				const wiloOrder = [
+					"TS40/13",
+					"PD-H953M",
+					"PD-1505I",
+					"PD-2205I",
+					"PDU-550IL",
+				];
+				const ia = wiloOrder.indexOf(a.partNumber);
+				const ib = wiloOrder.indexOf(b.partNumber);
+				if (ia !== ib) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
 			}
 			const tierA = getDefaultTier(a);
 			const tierB = getDefaultTier(b);
@@ -512,10 +526,10 @@ export default function ProcurementWorkspaceTab({
 					<table className="w-full table-fixed border-collapse text-left text-xs">
 						<thead className="sticky top-[150px] z-10">
 							<tr className="text-[11px] font-bold text-[#475569] dark:text-[#a1a1aa]">
-								<th className="w-[48px] border-b border-[#e2e8f0] dark:border-[#222228] bg-[#f8fafc] dark:bg-[#16161c] px-2 py-2.5 text-center whitespace-nowrap">
+								<th className="w-[46px] border-b border-[#e2e8f0] dark:border-[#222228] bg-[#f8fafc] dark:bg-[#16161c] px-2 py-2.5 text-center whitespace-nowrap">
 									선택
 								</th>
-								<th className="w-[176px] border-b border-[#e2e8f0] dark:border-[#222228] bg-[#f8fafc] dark:bg-[#16161c] px-2.5 py-2.5 whitespace-nowrap">
+								<th className="w-[156px] border-b border-[#e2e8f0] dark:border-[#222228] bg-[#f8fafc] dark:bg-[#16161c] px-2.5 py-2.5 whitespace-nowrap">
 									제조사 · 적용장비
 								</th>
 								<th className="border-b border-[#e2e8f0] dark:border-[#222228] bg-[#f8fafc] dark:bg-[#16161c] px-2.5 py-2.5 whitespace-nowrap">
@@ -528,7 +542,7 @@ export default function ProcurementWorkspaceTab({
 										{renderSortIcon("name")}
 									</button>
 								</th>
-								<th className="w-[132px] border-b border-[#e2e8f0] dark:border-[#222228] bg-[#f8fafc] dark:bg-[#16161c] px-2.5 py-2.5 whitespace-nowrap text-right">
+								<th className="w-[122px] border-b border-[#e2e8f0] dark:border-[#222228] bg-[#f8fafc] dark:bg-[#16161c] px-2 py-2.5 whitespace-nowrap text-right">
 									<button
 										type="button"
 										onClick={() => handleToggleSort("price")}
@@ -538,13 +552,13 @@ export default function ProcurementWorkspaceTab({
 										{renderSortIcon("price")}
 									</button>
 								</th>
-								<th className="w-[104px] border-b border-[#e2e8f0] dark:border-[#222228] bg-[#f8fafc] dark:bg-[#16161c] px-2 py-2.5 whitespace-nowrap text-center">
-									계약량
+								<th className="w-[132px] border-b border-[#e2e8f0] dark:border-[#222228] bg-[#f8fafc] dark:bg-[#16161c] px-1.5 py-2.5 whitespace-nowrap text-center">
+									예상 − 재고 = 계약
 								</th>
-								<th className="w-[156px] border-b border-[#e2e8f0] dark:border-[#222228] bg-[#f8fafc] dark:bg-[#16161c] px-2 py-2.5 whitespace-nowrap text-center">
+								<th className="w-[148px] border-b border-[#e2e8f0] dark:border-[#222228] bg-[#f8fafc] dark:bg-[#16161c] px-1.5 py-2.5 whitespace-nowrap text-center">
 									기성량 (1차 · 2차 · 3차)
 								</th>
-								<th className="w-[140px] border-b border-[#e2e8f0] dark:border-[#222228] bg-[#f8fafc] dark:bg-[#16161c] px-2.5 py-2.5 whitespace-nowrap text-right">
+								<th className="w-[126px] border-b border-[#e2e8f0] dark:border-[#222228] bg-[#f8fafc] dark:bg-[#16161c] px-2 py-2.5 whitespace-nowrap text-right">
 									<div className="inline-flex items-center gap-1.5">
 										<button
 											type="button"
@@ -564,6 +578,9 @@ export default function ProcurementWorkspaceTab({
 											{renderSortIcon("contract")}
 										</button>
 									</div>
+								</th>
+								<th className="w-[144px] border-b border-[#e2e8f0] dark:border-[#222228] bg-[#f8fafc] dark:bg-[#16161c] px-2 py-2.5 whitespace-nowrap text-left">
+									산출근거
 								</th>
 							</tr>
 						</thead>
@@ -702,6 +719,11 @@ export default function ProcurementWorkspaceTab({
 												<span className="text-xs font-bold text-[#0f172a] dark:text-white break-keep">
 													{item.name}
 												</span>
+												{isDiscontinuedItem(item) && (
+													<span className="rounded bg-[#ef4444]/15 border border-[#ef4444]/30 px-1.5 py-0.5 text-[10px] font-bold text-[#dc2626] dark:text-[#f87171] whitespace-nowrap">
+														단종
+													</span>
+												)}
 												{item.cycle && (
 													<span className="rounded bg-[#f1f5f9] dark:bg-[#16161c] px-1.5 py-0.5 text-[10px] font-medium text-[#64748b] dark:text-[#a1a1aa] whitespace-nowrap">
 														{item.cycle}
@@ -805,61 +827,82 @@ export default function ProcurementWorkspaceTab({
 											</div>
 										</td>
 
-										{/* 계약량 */}
-										<td className="px-2 py-2 align-middle">
-											<div className="flex flex-col items-center gap-0.5">
-												<div className="inline-flex items-center rounded-lg border border-[#cbd5e1] dark:border-[#27272a] bg-[#f8fafc] dark:bg-[#09090b]">
-													<button
-														type="button"
-														aria-label="계약량 감소"
-														onClick={() =>
-															onUpdateEntry(item.id, {
-																selected: true,
-																qty: Math.max(0, (entry.qty ?? 1) - 1),
-															})
-														}
-														className="inline-flex h-7 w-6 items-center justify-center text-[#64748b] dark:text-[#a1a1aa] hover:text-[#0f172a] dark:hover:text-white"
-													>
-														<Minus size={11} />
-													</button>
-													<input
-														type="text"
-														inputMode="numeric"
-														aria-label={`${item.name} 계약량`}
-														value={entry.qty}
-														onChange={(e) => {
-															const cleaned = e.target.value.replace(
-																/[^0-9]/g,
-																"",
-															);
-															const v = cleaned
-																? Number.parseInt(cleaned, 10)
-																: 0;
-															onUpdateEntry(item.id, {
-																selected: v > 0 ? true : entry.selected,
-																qty: v,
-															});
-														}}
-														className="w-9 bg-transparent text-center tabular-nums text-xs font-bold text-[#0f172a] dark:text-white focus:outline-none"
-													/>
-													<button
-														type="button"
-														aria-label="계약량 증가"
-														onClick={() =>
-															onUpdateEntry(item.id, {
-																selected: true,
-																qty: (entry.qty ?? 0) + 1,
-															})
-														}
-														className="inline-flex h-7 w-6 items-center justify-center text-[#64748b] dark:text-[#a1a1aa] hover:text-[#0f172a] dark:hover:text-white"
-													>
-														<Plus size={11} />
-													</button>
-												</div>
-												<span className="tabular-nums text-[10px] text-[#64748b] dark:text-[#a1a1aa]">
-													기준 {item.baseQty || "-"} {item.unit}
-												</span>
-											</div>
+										{/* 예상량 - 재고량 = 계약량 */}
+										<td className="px-1.5 py-2 align-middle">
+											{(() => {
+												const stockQty = entry.stockQty ?? 0;
+												const expectedQty =
+													entry.expectedQty ?? entry.qty + stockQty;
+												const contractQty = entry.qty;
+												return (
+													<div className="flex flex-col items-center gap-1">
+														<div className="inline-flex items-center gap-1">
+															<input
+																type="text"
+																inputMode="numeric"
+																title="연간 예상 소요량"
+																aria-label={`${item.name} 예상량`}
+																placeholder="예상"
+																value={expectedQty}
+																onChange={(e) => {
+																	const cleaned = e.target.value.replace(
+																		/[^0-9]/g,
+																		"",
+																	);
+																	const nextExp = cleaned
+																		? Number.parseInt(cleaned, 10)
+																		: 0;
+																	const nextContract = Math.max(
+																		0,
+																		nextExp - stockQty,
+																	);
+																	onUpdateEntry(item.id, {
+																		selected:
+																			nextContract > 0 ? true : entry.selected,
+																		expectedQty: nextExp,
+																		stockQty,
+																		qty: nextContract,
+																	});
+																}}
+																className="h-7 w-12 rounded-md border border-[#cbd5e1] dark:border-[#27272a] bg-[#f8fafc] dark:bg-[#09090b] px-1 text-center tabular-nums text-xs font-bold text-[#0f172a] dark:text-white focus:border-[#2563eb] focus:outline-none"
+															/>
+															<span className="text-[11px] font-bold text-[#94a3b8]">
+																−
+															</span>
+															<input
+																type="text"
+																inputMode="numeric"
+																title="현재 보유 재고량"
+																aria-label={`${item.name} 재고량`}
+																placeholder="재고"
+																value={stockQty || ""}
+																onChange={(e) => {
+																	const cleaned = e.target.value.replace(
+																		/[^0-9]/g,
+																		"",
+																	);
+																	const nextStock = cleaned
+																		? Number.parseInt(cleaned, 10)
+																		: 0;
+																	const nextContract = Math.max(
+																		0,
+																		expectedQty - nextStock,
+																	);
+																	onUpdateEntry(item.id, {
+																		expectedQty,
+																		stockQty: nextStock,
+																		qty: nextContract,
+																	});
+																}}
+																className="h-7 w-11 rounded-md border border-[#e2e8f0] dark:border-[#222228] bg-[#f8fafc] dark:bg-[#09090b] px-1 text-center tabular-nums text-[11px] font-semibold text-[#64748b] dark:text-[#a1a1aa] placeholder:text-[#94a3b8] dark:placeholder:text-[#52525b] focus:border-[#f59e0b] focus:outline-none"
+															/>
+														</div>
+														<span className="tabular-nums text-[10px] font-bold text-[#2563eb] dark:text-[#60a5fa]">
+															계약 {contractQty} {item.unit}
+														</span>
+													</div>
+												);
+											})()}
 										</td>
 
 										{/* 1차(5월) · 2차(8월) · 3차(11월) 기성량 */}
@@ -919,6 +962,20 @@ export default function ProcurementWorkspaceTab({
 													</span>
 												)}
 											</div>
+										</td>
+
+										{/* 산출근거 (산출내역서 반영) */}
+										<td className="px-2 py-2 align-middle">
+											<input
+												type="text"
+												value={entry.basis ?? ""}
+												onChange={(e) =>
+													onUpdateEntry(item.id, { basis: e.target.value })
+												}
+												placeholder="예: 8개소 × 2ea"
+												aria-label={`${item.name} 산출근거`}
+												className="h-7 w-full rounded-md border border-[#e2e8f0] dark:border-[#222228] bg-[#f8fafc] dark:bg-[#09090b] px-2 text-[11px] text-[#0f172a] dark:text-white placeholder:text-[#94a3b8] dark:placeholder:text-[#52525b] focus:border-[#2563eb] focus:outline-none"
+											/>
 										</td>
 									</tr>
 								);

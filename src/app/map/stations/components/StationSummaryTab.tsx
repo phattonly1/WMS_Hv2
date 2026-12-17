@@ -163,7 +163,8 @@ export function StationSummaryTab({ stations }: StationSummaryTabProps) {
 					if (
 						upper.includes("EXO") ||
 						upper.includes("YSI") ||
-						upper.includes("6600")
+						upper.includes("6600") ||
+						upper.includes("M-3000U")
 					)
 						catKey = "standard";
 					else if (upper.includes("TOC") || upper.includes("HATA"))
@@ -181,7 +182,12 @@ export function StationSummaryTab({ stations }: StationSummaryTabProps) {
 						catKey = "bio";
 					else if (upper.includes("ALGAE") || upper.includes("TRILUX"))
 						catKey = "algae";
-					else if (upper.includes("CLARUS")) catKey = "vocs";
+					else if (
+						upper.includes("CLARUS") ||
+						upper.includes("AGILENT") ||
+						upper.includes("APK2950")
+					)
+						catKey = "vocs";
 					else if (upper.includes("OVA-7100")) catKey = "hm";
 					else if (upper.includes("MONILYZER-PHENOL")) catKey = "phenol";
 

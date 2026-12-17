@@ -242,8 +242,7 @@ export const PURCHASE_TYPES: PurchaseTypeRule[] = [
 				stepNo: 3,
 				actor: "사업부서",
 				action: "내부결재(처장) · 계약의뢰",
-				detail:
-					"규격서·내역서·대행역무계약서 · 총액은 조정배정(단가 자체집행)",
+				detail: "규격서·내역서·대행역무계약서 · 총액은 조정배정(단가 자체집행)",
 				accountingStage: "품의",
 			},
 			{
@@ -395,7 +394,10 @@ export const SOLE_SOURCE_CRITERIA: SoleSourceCriterion[] = [
 		amountRangeVat: "직접 수리 건 (1인 수의)",
 		targetScope: "장비 제조사 직접 수행 고장수리·정비 (도급 사전검토 필수)",
 		legalBasis: "국가계약법 시행령 제26조 제1항 제2호 · 제30조",
-		requiredDocs: ["제조사 견적·진단서", "수의사유서·이해충돌3종·법인등기부등본"],
+		requiredDocs: [
+			"제조사 견적·진단서",
+			"수의사유서·이해충돌3종·법인등기부등본",
+		],
 		note: "수리·용역 지체상금률 1.25‰ (물품 0.75‰) · 도급사업 사전검토 선행",
 	},
 ];
@@ -449,9 +451,7 @@ export const COMPETITIVE_TIERS: CompetitiveTier[] = [
 		amountRangeVat: "2.53억 ~ 11억 미만",
 		estimatedPriceRef: "추정가 2.3억~10억 미만",
 		reviewStandard: "적격심사(고시이상 · 수행실적 평가)",
-		keyPoints: [
-			"조달청 중앙조달 · 일상감사문 사용 · 납품실적·경영상태 평가",
-		],
+		keyPoints: ["조달청 중앙조달 · 일상감사문 사용 · 납품실적·경영상태 평가"],
 	},
 	{
 		id: "tier-high",

@@ -203,6 +203,7 @@ export default function LoginPageClient({ redirectTo }: LoginPageClientProps) {
 										src="/images/gongdan-mark.png"
 										alt="한국환경공단 로고"
 										fill
+										sizes="(min-width: 640px) 56px, 44px"
 										className="object-contain"
 										priority
 									/>

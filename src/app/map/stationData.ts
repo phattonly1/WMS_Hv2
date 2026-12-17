@@ -225,6 +225,7 @@ export const EQUIPMENT_PRESETS: Equipment[] = [
 	{ item: "일반항목", manufacturer: "YSI", model: "YSI6600EDS" },
 	{ item: "일반항목", manufacturer: "YSI/Xylem", model: "EXO2" },
 	{ item: "일반항목", manufacturer: "YSI", model: "YSI600XL" },
+	{ item: "일반항목", manufacturer: "기술과환경", model: "M-3000U" },
 	// 총유기탄소 (TOC)
 	{ item: "TOC", manufacturer: "시마즈", model: "TOC-4200" },
 	{ item: "TOC", manufacturer: "시마즈", model: "TOC-4110" },
@@ -253,6 +254,7 @@ export const EQUIPMENT_PRESETS: Equipment[] = [
 	{ item: "Bio", manufacturer: "Systea", model: "EasyChem TOX EW" },
 	{ item: "Bio", manufacturer: "microLAN", model: "iTOXcontrol" },
 	{ item: "Bio", manufacturer: "bbe", model: "Daphnia Toximeter" },
+	{ item: "Bio", manufacturer: "제이엠이엔비", model: "DaphTOX-monitor" },
 	{ item: "Bio", manufacturer: "HSKorea", model: "HATOX-2000" },
 	{ item: "Algae", manufacturer: "bbe", model: "Algae Torch" },
 	{ item: "Algae", manufacturer: "bbe", model: "Algae Online Analyzer" },
@@ -264,4 +266,9 @@ export const EQUIPMENT_PRESETS: Equipment[] = [
 	{ item: "VOCs", manufacturer: "PerkinElmer", model: "Clarus 680" },
 	{ item: "VOCs", manufacturer: "PerkinElmer", model: "Clarus 680 (APK2950W)" },
 	{ item: "VOCs", manufacturer: "PerkinElmer", model: "Clarus 690 (APK2950W)" },
+	{
+		item: "VOCs",
+		manufacturer: "한국애질런트 / KNR",
+		model: "Agilent 8860 GC / APK2950W",
+	},
 ];

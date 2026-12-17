@@ -64,12 +64,15 @@ export type BudgetAccount = "maintenance" | "material";
 export interface PlanLineEntry {
 	selected: boolean;
 	qty: number;
+	expectedQty?: number;
+	stockQty?: number;
 	customPrice?: number | null;
 	bidPrice?: number | null;
 	q1Qty?: number;
 	q2Qty?: number;
 	q3Qty?: number;
 	budgetAccount?: BudgetAccount;
+	basis?: string;
 	memo?: string;
 }
 
@@ -275,7 +278,6 @@ export function splitModels(modelStr: string): string[] {
 
 export function formatWon(value: number | null | undefined): string {
 	if (value === null || value === undefined) return "-";
-	if (value === 0) return "무상";
 	return `₩${value.toLocaleString("ko-KR")}`;
 }
 
@@ -346,19 +348,25 @@ export function resolveBudgetAccount(
 		: "maintenance";
 }
 
+/** 단종 장비 품목 판별 (기본 선택 제외 및 단종 뱃지 표시용) */
+export function isDiscontinuedItem(item: ConsumableItem): boolean {
+	return /6\s*series/i.test(item.model);
+}
+
 export function createDefaultPlanState(
 	items: ConsumableItem[],
 ): HandoverPlanState {
 	const entries: Record<number, PlanLineEntry> = {};
 	for (const item of items) {
-		// 기본 추천안: 정기 교체주기가 명시되어 있거나 26년 단가가 확보된 일반소모품/튜브/피팅을 초기 선택
+		// 기본 추천안: 단종 품목은 제외하고, 정기 교체주기가 명시되어 있거나 26년 단가가 확보된 일반소모품/튜브/피팅을 초기 선택
 		const hasPrice = item.price26 !== null || item.price25 !== null;
 		const isCoreConsumable =
 			item.partGroup === "일반소모품" ||
 			item.partGroup === "튜브" ||
 			item.partGroup === "피팅";
 		const hasCycle = Boolean(item.cycle) && !item.cycle.includes("고장시");
-		const autoSelect = hasPrice && (hasCycle || isCoreConsumable);
+		const autoSelect =
+			!isDiscontinuedItem(item) && hasPrice && (hasCycle || isCoreConsumable);
 
 		entries[item.id] = {
 			selected: autoSelect,
@@ -368,7 +376,7 @@ export function createDefaultPlanState(
 	}
 
 	return {
-		version: 1,
+		version: 2,
 		updatedAt: new Date().toISOString(),
 		title: "2027년도 통합발주 소모품 구매계획 및 인수인계서",
 		author: "",
