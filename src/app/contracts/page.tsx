@@ -16,8 +16,8 @@ import {
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import OtpGate from "@/components/OtpGate";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import BomDiagramGuideTab from "./components/BomDiagramGuideTab";
 import HandoverBriefingTab from "./components/HandoverBriefingTab";
 import MasterItemModal from "./components/MasterItemModal";
@@ -26,10 +26,7 @@ import ProcurementWorkspaceTab, {
 	type ListScopeFilter,
 } from "./components/ProcurementWorkspaceTab";
 import SpecTemplateTab from "./components/SpecTemplateTab";
-import {
-	downloadContractsXlsx,
-	downloadSpecXlsx,
-} from "./exportContracts";
+import { downloadContractsXlsx, downloadSpecXlsx } from "./exportContracts";
 import {
 	type ActiveTab,
 	type BomDataset,
@@ -195,43 +192,25 @@ function ContractsPageContent() {
 	useEffect(() => {
 		let cancelled = false;
 		Promise.all([
-			fetch("/api/contracts/plan?id=price_master")
-				.then((res) =>
-					res.ok
-						? (res.json() as Promise<{ plan: ConsumableItem[] | null }>)
-						: { plan: null },
-				)
-				.then(async (dbMaster) => {
-					const rawList =
-						Array.isArray(dbMaster.plan) && dbMaster.plan.length > 0
-							? dbMaster.plan
-							: await fetch("/data/consumables_master_unified.json").then(
-									(res) => {
-										if (!res.ok)
-											throw new Error(
-												`마스터 데이터 로드 실패 (HTTP ${res.status})`,
-											);
-										return res.json() as Promise<ConsumableItem[]>;
-									},
-								);
-					return rawList.map((it) =>
-						it.manufacturer === "윌로펌프"
-							? { ...it, manufacturer: "펌프" }
-							: it,
-					);
-				}),
+			fetch("/api/contracts/plan?id=price_master").then(async (res) => {
+				if (!res.ok) {
+					throw new Error(`마스터 데이터 로드 실패 (HTTP ${res.status})`);
+				}
+				const dbMaster = (await res.json()) as {
+					plan: ConsumableItem[] | null;
+				};
+				if (!Array.isArray(dbMaster.plan)) {
+					throw new Error("단가 마스터 데이터가 올바르지 않습니다.");
+				}
+				return dbMaster.plan.map((it) =>
+					it.manufacturer === "윌로펌프" ? { ...it, manufacturer: "펌프" } : it,
+				);
+			}),
 			fetch("/api/contracts/bom")
-				.then((res) =>
-					res.ok
-						? (res.json() as Promise<{ bom: BomDataset | null }>)
-						: { bom: null },
-				)
-				.then(async (dbBom) => {
-					if (dbBom.bom && Object.keys(dbBom.bom).length > 0) {
-						return dbBom.bom;
-					}
-					const res = await fetch("/data/bom_handover.json");
-					return res.ok ? ((await res.json()) as BomDataset) : {};
+				.then(async (res) => {
+					if (!res.ok) return {} as BomDataset;
+					const dbBom = (await res.json()) as { bom: BomDataset | null };
+					return dbBom.bom ?? ({} as BomDataset);
 				})
 				.catch(() => ({}) as BomDataset),
 			fetch("/api/contracts/plan?id=default")
@@ -371,31 +350,34 @@ function ContractsPageContent() {
 		[],
 	);
 
-	const persistMasterItems = useCallback(async (nextItems: ConsumableItem[]) => {
-		setIsSavingMaster(true);
-		try {
-			const res = await fetch("/api/contracts/plan?id=price_master", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ plan: nextItems }),
-			});
-			const data = (await res.json()) as { ok?: boolean; error?: string };
-			if (!res.ok || !data.ok) {
-				throw new Error(data.error || "단가 마스터 저장에 실패했습니다.");
+	const persistMasterItems = useCallback(
+		async (nextItems: ConsumableItem[]) => {
+			setIsSavingMaster(true);
+			try {
+				const res = await fetch("/api/contracts/plan?id=price_master", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ plan: nextItems }),
+				});
+				const data = (await res.json()) as { ok?: boolean; error?: string };
+				if (!res.ok || !data.ok) {
+					throw new Error(data.error || "단가 마스터 저장에 실패했습니다.");
+				}
+				setItems(nextItems);
+				setMasterModalState({ open: false, item: null });
+				toast.success("단가 마스터가 Supabase에 저장되었습니다.");
+			} catch (err) {
+				toast.error(
+					err instanceof Error
+						? err.message
+						: "단가 마스터 저장 중 오류가 발생했습니다.",
+				);
+			} finally {
+				setIsSavingMaster(false);
 			}
-			setItems(nextItems);
-			setMasterModalState({ open: false, item: null });
-			toast.success("단가 마스터가 Supabase에 저장되었습니다.");
-		} catch (err) {
-			toast.error(
-				err instanceof Error
-					? err.message
-					: "단가 마스터 저장 중 오류가 발생했습니다.",
-			);
-		} finally {
-			setIsSavingMaster(false);
-		}
-	}, []);
+		},
+		[],
+	);
 
 	const handleSaveMasterItem = useCallback(
 		(draft: Omit<ConsumableItem, "id">, existingId: number | null) => {

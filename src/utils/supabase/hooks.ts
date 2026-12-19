@@ -107,7 +107,7 @@ export function useReagentSheets2026() {
 		error,
 		isLoading,
 		mutate: refresh,
-	} = useSWR("reagent_order_sheets_2026", fetchReagentSheets2026, {
+	} = useSWR("reagent_order_sheets_2027", fetchReagentSheets2026, {
 		...defaultOptions,
 		dedupingInterval: 30000,
 	});
@@ -115,10 +115,15 @@ export function useReagentSheets2026() {
 	useEffect(() => {
 		const supabase = createClient();
 		const channel = supabase
-			.channel("realtime-reagent-sheets-2026")
+			.channel("realtime-reagent-sheets-2027")
 			.on(
 				"postgres_changes",
-				{ event: "*", schema: "public", table: "reagent_order_sheets_2026" },
+				{
+					event: "*",
+					schema: "public",
+					table: "reagent_order_sheets",
+					filter: "year=eq.2027",
+				},
 				() => {
 					void refresh();
 				},

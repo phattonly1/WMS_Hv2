@@ -907,24 +907,3 @@ ${relsXml}
 	document.body.removeChild(a);
 	URL.revokeObjectURL(url);
 }
-
-export function exportHandoverJson(plan: HandoverPlanState): void {
-	const payload = JSON.stringify(
-		{
-			...plan,
-			updatedAt: new Date().toISOString(),
-		},
-		null,
-		2,
-	);
-	const blob = new Blob([payload], { type: "application/json;charset=utf-8" });
-	const url = URL.createObjectURL(blob);
-	const a = document.createElement("a");
-	const dateTag = new Date().toISOString().slice(0, 10);
-	a.href = url;
-	a.download = `소모품_인수인계_작업본_${dateTag}.json`;
-	document.body.appendChild(a);
-	a.click();
-	document.body.removeChild(a);
-	URL.revokeObjectURL(url);
-}

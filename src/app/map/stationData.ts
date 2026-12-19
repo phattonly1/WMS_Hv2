@@ -56,14 +56,11 @@ export interface StationMaster {
 	install_date?: string;
 	description?: string;
 	thresholds?: Record<string, { min?: number; max?: number; unit?: string }>;
-	photo_url?: string;
 	status: "현재" | "종료";
-	change_reason?: string;
 	created_at?: string;
 }
 
-// 기기/자산 제원 타입 (station_assets)
-// 통합 지도 보조 마커 타입 (map_markers)
+// 통합 지도 보조 마커 타입 (stations_master 내 type='poi')
 export interface MapMarker {
 	id: string;
 	reg_no?: number;

@@ -3,7 +3,7 @@
 import { createClient } from "@/utils/supabase/server";
 import type { MapMarker, Station, StationMaster } from "./stationData";
 
-// 측정소 추가/수정 (stations_master 및 map_markers 대응)
+// 측정소 추가/수정 (stations_master 5컬럼 통합 테이블)
 export async function upsertStation(stationData: Partial<Station>) {
 	const supabase = await createClient();
 	const {
@@ -15,24 +15,28 @@ export async function upsertStation(stationData: Partial<Station>) {
 	const isMarker = rest.type === "poi";
 
 	if (isMarker) {
-		const markerItem: Record<string, unknown> = {
-			name: rest.name,
+		const meta: Record<string, unknown> = {
 			lat: Number(rest.lat),
 			lng: Number(rest.lng),
+		};
+		if (rest.color) meta.color = rest.color;
+		if (rest.description) meta.description = rest.description;
+		const markerItem: Record<string, unknown> = {
+			name: rest.name,
 			type: rest.type,
 			river: rest.river,
-			color: rest.color || null,
+			meta,
 		};
 		const res = id
 			? await supabase
-					.from("map_markers")
+					.from("stations_master")
 					.update(markerItem)
 					.eq("id", id)
 					.select()
-			: await supabase.from("map_markers").insert(markerItem).select();
+			: await supabase.from("stations_master").insert(markerItem).select();
 
 		if (res.error) {
-			console.error("upsertStation(map_markers) DB error:", res.error);
+			console.error("upsertStation(poi) DB error:", res.error);
 			return { error: res.error.message };
 		}
 		return { success: true, id: res.data?.[0]?.id };
@@ -40,21 +44,24 @@ export async function upsertStation(stationData: Partial<Station>) {
 
 	const item: Record<string, unknown> = {
 		name: rest.name,
-		lat: Number(rest.lat),
-		lng: Number(rest.lng),
 		type: rest.type,
 		river: rest.river,
-		status: rest.is_deleted ? "종료" : "현재",
 	};
 
-	if (rest.office !== undefined) item.office = rest.office;
-	if (rest.address !== undefined) item.address = rest.address;
-	if (rest.facility_type !== undefined) item.facility_type = rest.facility_type;
-	if (rest.install_date !== undefined) item.install_date = rest.install_date;
-	if (rest.description !== undefined) item.description = rest.description;
-	if (rest.features) item.features = rest.features;
-	if (rest.instruments) item.instruments = rest.instruments;
-	if (rest.history) item.change_reason = JSON.stringify(rest.history);
+	const metaPatch: Record<string, unknown> = {
+		lat: Number(rest.lat),
+		lng: Number(rest.lng),
+	};
+	if (rest.office !== undefined) metaPatch.office = rest.office;
+	if (rest.address !== undefined) metaPatch.address = rest.address;
+	if (rest.facility_type !== undefined)
+		metaPatch.facility_type = rest.facility_type;
+	if (rest.install_date !== undefined)
+		metaPatch.install_date = rest.install_date;
+	if (rest.description !== undefined) metaPatch.description = rest.description;
+	if (rest.features) metaPatch.features = rest.features;
+	if (rest.history) metaPatch.history = rest.history;
+	item.meta = metaPatch;
 
 	const isUuid =
 		/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
@@ -65,20 +72,22 @@ export async function upsertStation(stationData: Partial<Station>) {
 	if (id) {
 		let updateQuery = query.update(item);
 		if (isUuid) {
-			updateQuery = updateQuery.or(`id.eq.${id},station_id.eq.${id}`);
+			updateQuery = updateQuery.eq("id", id);
 		} else {
-			updateQuery = updateQuery.eq("station_id", id);
+			updateQuery = updateQuery.eq("meta->>station_id", id);
 		}
 		const updateRes = await updateQuery.select();
 
 		if (updateRes.data && updateRes.data.length > 0) {
 			res = updateRes;
 		} else {
-			item.station_id = id.startsWith("ST_") ? id : `ST_${Date.now()}`;
+			metaPatch.station_id = id.startsWith("ST_") ? id : `ST_${Date.now()}`;
+			item.meta = metaPatch;
 			res = await supabase.from("stations_master").insert(item).select();
 		}
 	} else {
-		item.station_id = `ST_${Date.now()}`;
+		metaPatch.station_id = `ST_${Date.now()}`;
+		item.meta = metaPatch;
 		res = await supabase.from("stations_master").insert(item).select();
 	}
 
@@ -143,7 +152,7 @@ export async function upsertStationMaster(data: Partial<StationMaster>) {
 }
 
 // ============================================================
-// 지도 보조 마커 (map_markers: POI) 액션
+// 지도 보조 마커 (stations_master 내 type='poi') 액션
 // ============================================================
 export async function upsertMapMarker(data: Partial<MapMarker>) {
 	const supabase = await createClient();
@@ -151,11 +160,30 @@ export async function upsertMapMarker(data: Partial<MapMarker>) {
 		data: { user },
 	} = await supabase.auth.getUser();
 	if (!user) return { error: "로그인이 필요합니다." };
-	const { id, ...item } = data;
+	const {
+		id,
+		category,
+		related_station_id,
+		color,
+		description,
+		lat,
+		lng,
+		...base
+	} = data;
+	const meta: Record<string, unknown> = {};
+	if (lat !== undefined) meta.lat = Number(lat);
+	if (lng !== undefined) meta.lng = Number(lng);
+	if (category !== undefined) meta.category = category;
+	if (related_station_id !== undefined)
+		meta.related_station_id = related_station_id;
+	if (color !== undefined) meta.color = color;
+	if (description !== undefined) meta.description = description;
+
+	const item: Record<string, unknown> = { ...base, meta };
 
 	const res = id
-		? await supabase.from("map_markers").update(item).eq("id", id).select()
-		: await supabase.from("map_markers").insert(item).select();
+		? await supabase.from("stations_master").update(item).eq("id", id).select()
+		: await supabase.from("stations_master").insert(item).select();
 
 	if (res.error) {
 		console.error("upsertMapMarker error:", res.error);
@@ -170,7 +198,10 @@ export async function deleteMapMarker(id: string) {
 		data: { user },
 	} = await supabase.auth.getUser();
 	if (!user) return { error: "로그인이 필요합니다." };
-	const { error } = await supabase.from("map_markers").delete().eq("id", id);
+	const { error } = await supabase
+		.from("stations_master")
+		.delete()
+		.eq("id", id);
 	if (error) return { error: error.message };
 	return { success: true };
 }
