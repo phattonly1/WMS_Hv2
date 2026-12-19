@@ -7,7 +7,7 @@ export interface ReagentOrderSheet {
 	deliveryDate: string;
 	sortOrder: number;
 	cells: Record<string, Partial<Record<string, string>>>;
-	createdAt: string;
+	createdAt?: string;
 }
 
 export interface ReagentRowSpec {
