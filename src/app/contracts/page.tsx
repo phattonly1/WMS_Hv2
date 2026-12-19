@@ -151,8 +151,6 @@ function ContractsPageContent() {
 		null,
 	);
 
-	const fileInputRef = useRef<HTMLInputElement | null>(null);
-
 	// 런처와 동일한 모바일/소형 뷰포트 감지 + /items, /docs와 동일한 스크롤 진행률 및 스크롤바 숨김 처리
 	useEffect(() => {
 		document.documentElement.classList.add("scrollbar-hide");
@@ -526,48 +524,6 @@ function ContractsPageContent() {
 			});
 		},
 		[commitPlan, items],
-	);
-
-	const handleImportJson = useCallback(
-		(e: React.ChangeEvent<HTMLInputElement>) => {
-			const file = e.target.files?.[0];
-			if (!file) return;
-			const reader = new FileReader();
-			reader.onload = () => {
-				try {
-					const parsed = JSON.parse(
-						String(reader.result),
-					) as Partial<HandoverPlanState>;
-					if (!parsed || typeof parsed !== "object" || !parsed.entries) {
-						throw new Error("유효하지 않은 인수인계 파일 형식입니다.");
-					}
-					const base = createDefaultPlanState(items);
-					const merged: HandoverPlanState = {
-						...base,
-						...parsed,
-						mfgMemos: { ...base.mfgMemos, ...(parsed.mfgMemos ?? {}) },
-						checkedActionIds: Array.isArray(parsed.checkedActionIds)
-							? parsed.checkedActionIds
-							: [],
-						entries: { ...base.entries, ...parsed.entries },
-						updatedAt: new Date().toISOString(),
-					};
-					setPlan(merged);
-					window.localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-					toast.success("인수인계 작업본(.json)을 성공적으로 불러왔습니다.");
-				} catch (err) {
-					toast.error(
-						err instanceof Error
-							? err.message
-							: "파일을 읽는 중 오류가 발생했습니다.",
-					);
-				} finally {
-					e.target.value = "";
-				}
-			};
-			reader.readAsText(file, "utf-8");
-		},
-		[items],
 	);
 
 	// BOM 부품코드 -> 대체품 매핑 사전
