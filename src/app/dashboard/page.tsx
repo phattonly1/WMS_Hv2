@@ -11,8 +11,8 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import { CopyToolFileButton } from "./components/CopyToolFileButton";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { CopyToolFileButton } from "./CopyToolFileButton";
 import { LauncherCard } from "./launcher-card";
 
 // 주요 4대 네비게이션 서비스 (정적 데이터)

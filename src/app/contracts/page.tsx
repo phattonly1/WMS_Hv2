@@ -6,21 +6,21 @@ import {
 	BookOpen,
 	ClipboardList,
 	CloudUpload,
-	Download,
 	FileSpreadsheet,
 	FileText,
 	Layers,
 	PackageCheck,
 	Scale,
-	Upload,
 	Wallet,
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import OtpGate from "@/components/OtpGate";
 import BomDiagramGuideTab from "./components/BomDiagramGuideTab";
 import HandoverBriefingTab from "./components/HandoverBriefingTab";
+import MasterItemModal from "./components/MasterItemModal";
 import MobileStockView from "./components/MobileStockView";
 import ProcurementWorkspaceTab, {
 	type ListScopeFilter,
@@ -29,7 +29,6 @@ import SpecTemplateTab from "./components/SpecTemplateTab";
 import {
 	downloadContractsXlsx,
 	downloadSpecXlsx,
-	exportHandoverJson,
 } from "./exportContracts";
 import {
 	type ActiveTab,
@@ -47,10 +46,23 @@ import {
 } from "./types";
 
 export default function ContractsPage() {
+	return (
+		<OtpGate>
+			<ContractsPageContent />
+		</OtpGate>
+	);
+}
+
+function ContractsPageContent() {
 	const [items, setItems] = useState<ConsumableItem[]>([]);
 	const [bomData, setBomData] = useState<BomDataset>({});
 	const [loading, setLoading] = useState(true);
 	const [isSavingDb, setIsSavingDb] = useState(false);
+	const [masterModalState, setMasterModalState] = useState<{
+		open: boolean;
+		item: ConsumableItem | null;
+	}>({ open: false, item: null });
+	const [isSavingMaster, setIsSavingMaster] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [isMobileBlocked, setIsMobileBlocked] = useState<boolean>(false);
 	const [scrollProgress, setScrollProgress] = useState<number>(0);
@@ -185,15 +197,46 @@ export default function ContractsPage() {
 	useEffect(() => {
 		let cancelled = false;
 		Promise.all([
-			fetch("/data/consumables_master_unified.json").then((res) => {
-				if (!res.ok)
-					throw new Error(`마스터 데이터 로드 실패 (HTTP ${res.status})`);
-				return res.json() as Promise<ConsumableItem[]>;
-			}),
-			fetch("/data/bom_handover.json")
-				.then((res) => (res.ok ? (res.json() as Promise<BomDataset>) : {}))
+			fetch("/api/contracts/plan?id=price_master")
+				.then((res) =>
+					res.ok
+						? (res.json() as Promise<{ plan: ConsumableItem[] | null }>)
+						: { plan: null },
+				)
+				.then(async (dbMaster) => {
+					const rawList =
+						Array.isArray(dbMaster.plan) && dbMaster.plan.length > 0
+							? dbMaster.plan
+							: await fetch("/data/consumables_master_unified.json").then(
+									(res) => {
+										if (!res.ok)
+											throw new Error(
+												`마스터 데이터 로드 실패 (HTTP ${res.status})`,
+											);
+										return res.json() as Promise<ConsumableItem[]>;
+									},
+								);
+					return rawList.map((it) =>
+						it.manufacturer === "윌로펌프"
+							? { ...it, manufacturer: "펌프" }
+							: it,
+					);
+				}),
+			fetch("/api/contracts/bom")
+				.then((res) =>
+					res.ok
+						? (res.json() as Promise<{ bom: BomDataset | null }>)
+						: { bom: null },
+				)
+				.then(async (dbBom) => {
+					if (dbBom.bom && Object.keys(dbBom.bom).length > 0) {
+						return dbBom.bom;
+					}
+					const res = await fetch("/data/bom_handover.json");
+					return res.ok ? ((await res.json()) as BomDataset) : {};
+				})
 				.catch(() => ({}) as BomDataset),
-			fetch("/api/contracts/plan")
+			fetch("/api/contracts/plan?id=default")
 				.then((res) =>
 					res.ok
 						? (res.json() as Promise<{
@@ -328,6 +371,56 @@ export default function ContractsPage() {
 			});
 		},
 		[],
+	);
+
+	const persistMasterItems = useCallback(async (nextItems: ConsumableItem[]) => {
+		setIsSavingMaster(true);
+		try {
+			const res = await fetch("/api/contracts/plan?id=price_master", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ plan: nextItems }),
+			});
+			const data = (await res.json()) as { ok?: boolean; error?: string };
+			if (!res.ok || !data.ok) {
+				throw new Error(data.error || "단가 마스터 저장에 실패했습니다.");
+			}
+			setItems(nextItems);
+			setMasterModalState({ open: false, item: null });
+			toast.success("단가 마스터가 Supabase에 저장되었습니다.");
+		} catch (err) {
+			toast.error(
+				err instanceof Error
+					? err.message
+					: "단가 마스터 저장 중 오류가 발생했습니다.",
+			);
+		} finally {
+			setIsSavingMaster(false);
+		}
+	}, []);
+
+	const handleSaveMasterItem = useCallback(
+		(draft: Omit<ConsumableItem, "id">, existingId: number | null) => {
+			if (existingId !== null) {
+				const next = items.map((it) =>
+					it.id === existingId ? { ...draft, id: existingId } : it,
+				);
+				void persistMasterItems(next);
+			} else {
+				const maxId = items.reduce((m, it) => (it.id > m ? it.id : m), 0);
+				const newItem: ConsumableItem = { ...draft, id: maxId + 1 };
+				void persistMasterItems([...items, newItem]);
+			}
+		},
+		[items, persistMasterItems],
+	);
+
+	const handleDeleteMasterItem = useCallback(
+		(id: number) => {
+			const next = items.filter((it) => it.id !== id);
+			void persistMasterItems(next);
+		},
+		[items, persistMasterItems],
 	);
 
 	const handleSaveToDb = useCallback(async () => {
@@ -663,49 +756,9 @@ export default function ContractsPage() {
 					})}
 				</nav>
 
-				{/* 우측: 백업/불러오기 + 엑셀 다운로드 + 테마 토글 */}
+				{/* 우측: DB 저장 + 엑셀 다운로드 + 테마 토글 */}
 				<div className="flex items-center gap-1.5 shrink-0">
 					<ThemeToggle />
-
-					<a
-						href="/data/consumables_master_unified.csv"
-						download="consumables_master_unified.csv"
-						className="h-8 px-2 xl:px-2.5 rounded-lg bg-[#f1f5f9] dark:bg-[#16161c] border border-[#e2e8f0] dark:border-[#222228] text-xs font-semibold text-[#64748b] dark:text-[#a1a1aa] hover:text-[#0f172a] dark:hover:text-white transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
-						title="원본 마스터 CSV 다운로드"
-					>
-						<Download size={14} className="text-[#f59e0b]" />
-						<span className="hidden xl:inline">원본 CSV</span>
-					</a>
-
-					<input
-						ref={fileInputRef}
-						type="file"
-						accept="application/json,.json"
-						onChange={handleImportJson}
-						className="hidden"
-					/>
-
-					<button
-						type="button"
-						onClick={() => fileInputRef.current?.click()}
-						disabled={!plan}
-						className="h-8 px-2 xl:px-2.5 rounded-lg bg-[#f1f5f9] dark:bg-[#16161c] border border-[#e2e8f0] dark:border-[#222228] text-xs font-semibold text-[#64748b] dark:text-[#a1a1aa] hover:text-[#0f172a] dark:hover:text-white transition-colors inline-flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50"
-						title="인계받은 JSON 작업본 불러오기"
-					>
-						<Upload size={14} className="text-[#38bdf8]" />
-						<span className="hidden xl:inline">불러오기</span>
-					</button>
-
-					<button
-						type="button"
-						onClick={() => plan && exportHandoverJson(plan)}
-						disabled={!plan}
-						className="h-8 px-2 xl:px-2.5 rounded-lg bg-[#f1f5f9] dark:bg-[#16161c] border border-[#e2e8f0] dark:border-[#222228] text-xs font-semibold text-[#64748b] dark:text-[#a1a1aa] hover:text-[#0f172a] dark:hover:text-white transition-colors inline-flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50"
-						title="선택 수량과 메모를 JSON 파일로 백업"
-					>
-						<Download size={14} className="text-[#10b981]" />
-						<span className="hidden xl:inline">백업</span>
-					</button>
 
 					<button
 						type="button"
@@ -872,6 +925,12 @@ export default function ContractsPage() {
 							onUpdateEntry={handleUpdateEntry}
 							onBulkToggleFiltered={handleBulkToggleFiltered}
 							onJumpToBomPart={handleJumpToBomPart}
+							onAddMasterItem={() =>
+								setMasterModalState({ open: true, item: null })
+							}
+							onEditMasterItem={(item) =>
+								setMasterModalState({ open: true, item })
+							}
 						/>
 					) : activeTab === "spec" ? (
 						<SpecTemplateTab />
@@ -913,6 +972,17 @@ export default function ContractsPage() {
 						);
 					})}
 				</div>
+			)}
+
+			{masterModalState.open && (
+				<MasterItemModal
+					item={masterModalState.item}
+					defaultManufacturer={selectedMfg}
+					saving={isSavingMaster}
+					onClose={() => setMasterModalState({ open: false, item: null })}
+					onSave={handleSaveMasterItem}
+					onDelete={handleDeleteMasterItem}
+				/>
 			)}
 		</div>
 	);

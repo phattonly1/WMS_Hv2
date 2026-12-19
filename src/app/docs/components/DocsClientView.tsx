@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import DownloadModal from "../modals/DownloadModal";
 import ManualNavigationModal from "../modals/ManualNavigationModal";
 import VideoModal from "../modals/VideoModal";

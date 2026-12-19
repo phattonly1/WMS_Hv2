@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useMemo, useState, useTransition } from "react";
-import { Modal } from "@/components/ui/modal";
+import { Modal } from "@/components/modal";
 import {
 	getManualSignedUrl,
 	listManualStorageFiles,

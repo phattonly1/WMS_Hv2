@@ -9,7 +9,7 @@ import {
 	MapPin,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Modal } from "@/components/ui/modal";
+import { Modal } from "@/components/modal";
 import {
 	RIVER_CONFIG,
 	RIVER_ICONS,

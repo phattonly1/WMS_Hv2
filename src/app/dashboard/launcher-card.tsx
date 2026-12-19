@@ -3,7 +3,7 @@
 import { Check, ExternalLink, Monitor, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { Modal } from "@/components/ui/modal";
+import { Modal } from "@/components/modal";
 
 export function LauncherCard() {
 	const [showToast, setShowToast] = useState<boolean>(false);

@@ -54,7 +54,7 @@ const MASTER_MFG_MAP: Record<string, string> = {
 	"mfg-jmenv": "제이엠이엔비",
 	"mfg-blprocess": "BL프로세스",
 	"mfg-itox": "iTOX",
-	"mfg-wilo": "윌로펌프",
+	"mfg-pump": "펌프",
 };
 
 const DEFAULT_ENTRY: VendorBudgetEntry = {

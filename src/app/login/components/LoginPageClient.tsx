@@ -200,7 +200,7 @@ export default function LoginPageClient({ redirectTo }: LoginPageClientProps) {
 							<div className="mx-auto w-[72px] h-[72px] sm:w-[92px] sm:h-[92px] p-2 bg-white rounded-2xl shadow-xl flex items-center justify-center border border-slate-100 dark:border-white/20 relative overflow-hidden group">
 								<div className="relative w-[44px] h-[44px] sm:w-[56px] sm:h-[56px] transition-transform duration-700 group-hover:scale-110">
 									<Image
-										src="/images/gongdan-mark.png"
+										src="/icons/gongdan-mark.png"
 										alt="한국환경공단 로고"
 										fill
 										sizes="(min-width: 640px) 56px, 44px"

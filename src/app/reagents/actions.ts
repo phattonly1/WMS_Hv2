@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/utils/supabase/server";
 
-const SHEETS_2026_TABLE = "reagent_order_sheets_2026";
+const SHEETS_2026_TABLE = "reagent_order_sheets";
+const REAGENT_YEAR = 2027;
 
 export interface ReagentOrderSheet2026 {
 	id: string;
@@ -12,7 +13,7 @@ export interface ReagentOrderSheet2026 {
 	deliveryDate: string;
 	sortOrder: number;
 	cells: Record<string, Record<string, string>>;
-	createdAt: string;
+	createdAt?: string;
 }
 
 export async function updateReagentCell2026(
@@ -22,6 +23,12 @@ export async function updateReagentCell2026(
 	value: string,
 ): Promise<{ success: boolean; error?: string }> {
 	const supabase = await createClient();
+	const {
+		data: { user },
+	} = await supabase.auth.getUser();
+	if (!user) {
+		return { success: false, error: "로그인이 필요합니다." };
+	}
 	const trimmed = value.trim();
 
 	const { error: rpcErr } = await supabase.rpc(
@@ -83,6 +90,12 @@ export async function upsertReagentSheetMeta2026(input: {
 	deliveryDate: string;
 }): Promise<{ success: boolean; sheetId?: string; error?: string }> {
 	const supabase = await createClient();
+	const {
+		data: { user },
+	} = await supabase.auth.getUser();
+	if (!user) {
+		return { success: false, error: "로그인이 필요합니다." };
+	}
 	const cleanTitle = input.title.trim();
 	if (!cleanTitle) {
 		return { success: false, error: "회차 제목을 입력해주세요." };
@@ -106,22 +119,13 @@ export async function upsertReagentSheetMeta2026(input: {
 		return { success: true, sheetId: input.id };
 	}
 
-	const { data: allRows } = await supabase
-		.from(SHEETS_2026_TABLE)
-		.select("sort_order");
-
-	const maxOrder = (allRows || []).reduce(
-		(acc, r) => Math.max(acc, Number(r.sort_order) || 0),
-		0,
-	);
-
 	const { data: created, error: insertErr } = await supabase
 		.from(SHEETS_2026_TABLE)
 		.insert({
+			year: REAGENT_YEAR,
 			title: cleanTitle,
 			deadline: input.deadline.trim() || "-",
 			delivery_date: input.deliveryDate.trim() || "-",
-			sort_order: maxOrder + 1,
 			cells: {},
 		})
 		.select("id")
@@ -142,6 +146,12 @@ export async function deleteReagentSheet2026(
 	sheetId: string,
 ): Promise<{ success: boolean; error?: string }> {
 	const supabase = await createClient();
+	const {
+		data: { user },
+	} = await supabase.auth.getUser();
+	if (!user) {
+		return { success: false, error: "로그인이 필요합니다." };
+	}
 	const { error } = await supabase
 		.from(SHEETS_2026_TABLE)
 		.delete()

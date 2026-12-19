@@ -18,6 +18,73 @@ interface SpecConfig {
 const DEFAULT_PLACE =
 	"한국환경공단 수도권동부환경본부 유역관리부 출장준비실 [경기도 성남시 분당구 장미로 42 리더스빌딩 6층, 변동가능]";
 
+interface ContractPreset {
+	id: string;
+	label: string;
+	itemName: string;
+	itemCode: string;
+	isUnitPrice: boolean;
+	isBid: boolean;
+	isReagent: boolean;
+}
+
+const CONTRACT_PRESETS: readonly ContractPreset[] = [
+	{
+		id: "general",
+		label: "일반항목",
+		itemName: "일반항목 소모품",
+		itemCode: "4111331901",
+		isUnitPrice: true,
+		isBid: true,
+		isReagent: false,
+	},
+	{
+		id: "analysis",
+		label: "분석항목",
+		itemName: "분석항목 소모품",
+		itemCode: "4111331902",
+		isUnitPrice: true,
+		isBid: true,
+		isReagent: false,
+	},
+	{
+		id: "toc",
+		label: "총유기탄소",
+		itemName: "총유기탄소 소모품",
+		itemCode: "4111331501",
+		isUnitPrice: true,
+		isBid: true,
+		isReagent: false,
+	},
+	{
+		id: "reagent",
+		label: "제조시약",
+		itemName: "제조시약",
+		itemCode: "",
+		isUnitPrice: true,
+		isBid: true,
+		isReagent: true,
+	},
+	{
+		id: "easychem",
+		label: "생물감시장치(easychem)",
+		itemName: "생물감시장치(easychem) 소모품",
+		itemCode: "4111331901",
+		isUnitPrice: true,
+		isBid: false,
+		isReagent: false,
+	},
+	{
+		id: "itox",
+		label: "생물감시장치(iTOX)",
+		itemName: "생물감시장치(iTOX) 소모품",
+		itemCode: "4111331901",
+		isUnitPrice: true,
+		isBid: false,
+		isReagent: false,
+	},
+];
+
 function createInitialConfig(): SpecConfig {
 	return {
 		contractYear: "2027",
@@ -76,12 +143,14 @@ function buildSpecDocument(cfg: SpecConfig): string {
 	];
 
 	const art2Parts: string[] = [
-		`① 운영에 필요한 물품의 규격 및 예정수량은 별첨하는 규격서 및 물품내역서와 같다.`,
 		cfg.isReagent
-			? `② 본 물품은 기존 설치·운영 중인 수질자동측정기의 정상 가동 및 정도관리 유지를 위한 제조시약으로서, 규격서에 명시된 조성 및 농도 기준에 적합하게 제조하여 납품하여야 한다.`
+			? `① 운영에 필요한 물품의 예정수량 및 제조 기준은 별첨하는 물품내역서 및 시약제조법과 같다.`
+			: `① 운영에 필요한 물품의 규격 및 예정수량은 별첨하는 규격서 및 물품내역서와 같다.`,
+		cfg.isReagent
+			? `② 본 물품은 기존 설치·운영 중인 수질자동측정기의 정상 가동 및 정도관리 유지를 위한 제조시약으로서, 시약제조법에 명시된 조성 및 농도 기준에 적합하게 제조하여 납품하여야 한다.`
 			: `② 본 물품은 기존 설치·운영 중인 수질자동측정기의 정상 가동 및 정도관리 유지를 위한 전용 소모품으로서, 제조사 정품 또는 기존 장비와 100% 호환·성능이 입증된 동등 이상품으로 납품하여야 한다. 다만, 호환품을 납품하고자 하는 경우에는 사전에 발주부서의 호환성 확인을 받아야 한다.`,
 		cfg.isReagent
-			? `③ 제조시약은 납품 직전에 제조한 최신 제조품으로 납품하여야 하며, 표준용액 등 기성 시약의 경우 납품일 기준 잔여 유효기간이 최소 6개월 이상이어야 한다.`
+			? `③ 제조시약은 납품 직전에 제조한 최신 제조품으로 납품하여야 한다.`
 			: `③ 유효기간이 있는 물품은 납품일 기준 잔여 유효기간이 최소 6개월 이상인 최신 제조품으로 납품하여야 한다.`,
 	];
 
@@ -245,6 +314,39 @@ export default function SpecTemplateTab() {
 					</button>
 				</div>
 
+				{/* 계약명 선택 */}
+				<div className="flex flex-wrap items-center gap-1.5">
+					<span className="mr-1 text-[11px] font-bold text-[#475569] dark:text-[#a1a1aa] whitespace-nowrap">
+						계약명 선택
+					</span>
+					{CONTRACT_PRESETS.map((preset) => {
+						const active = cfg.itemName === preset.itemName;
+						return (
+							<button
+								key={preset.id}
+								type="button"
+								onClick={() =>
+									setCfg((prev) => ({
+										...prev,
+										itemName: preset.itemName,
+										itemCode: preset.itemCode,
+										isUnitPrice: preset.isUnitPrice,
+										isBid: preset.isBid,
+										isReagent: preset.isReagent,
+									}))
+								}
+								className={`h-8 rounded-lg border px-3 text-xs font-bold transition-colors whitespace-nowrap ${
+									active
+										? "border-[#2563eb] bg-[#2563eb] text-white shadow-xs"
+										: "border-[#cbd5e1] dark:border-[#27272a] bg-[#f8fafc] dark:bg-[#16161c] text-[#475569] dark:text-[#d4d4d8] hover:border-[#2563eb]/50 hover:text-[#0f172a] dark:hover:text-white"
+								}`}
+							>
+								{preset.label}
+							</button>
+						);
+					})}
+				</div>
+
 				{/* 동적 설정 입력 폼 */}
 				<div className="grid grid-cols-1 lg:grid-cols-12 items-end gap-3 rounded-xl border border-[#e2e8f0] dark:border-[#222228] bg-[#f8fafc] dark:bg-[#09090b] p-4 text-xs">
 					<div className="lg:col-span-1 space-y-1.5">
@@ -273,32 +375,13 @@ export default function SpecTemplateTab() {
 					</div>
 
 					<div className="lg:col-span-4 space-y-1.5">
-						<div className="flex items-center justify-between gap-2 min-h-5">
+						<div className="flex items-center min-h-5">
 							<label
 								htmlFor="spec-item-name"
 								className="block text-[11px] font-bold text-[#475569] dark:text-[#a1a1aa] whitespace-nowrap"
 							>
 								품목 / 건명
 							</label>
-							<div className="flex items-center gap-1 flex-wrap">
-								{(
-									[
-										["일반항목 소모품", "일반항목"],
-										["총질소·총인 소모품", "총질소·총인"],
-										["총유기탄소 소모품", "총유기탄소"],
-										["제조시약", "제조시약"],
-									] as const
-								).map(([fullName, tag]) => (
-									<button
-										key={tag}
-										type="button"
-										onClick={() => setCfg({ ...cfg, itemName: fullName })}
-										className="rounded bg-[#2563eb]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#2563eb] dark:text-[#60a5fa] hover:bg-[#2563eb]/20 whitespace-nowrap"
-									>
-										{tag}
-									</button>
-								))}
-							</div>
 						</div>
 						<input
 							id="spec-item-name"
@@ -400,59 +483,6 @@ export default function SpecTemplateTab() {
 							placeholder="예: 4111331901, 4111331902 (쉼표로 복수 입력)"
 							className="h-8 w-full rounded-lg border border-[#cbd5e1] dark:border-[#27272a] bg-white dark:bg-[#111115] px-2.5 font-mono text-xs text-[#0f172a] dark:text-white disabled:opacity-45 focus:border-[#2563eb] focus:outline-none"
 						/>
-					</div>
-
-					{/* 세부 토글 칩 */}
-					<div className="lg:col-span-12 flex flex-wrap items-end gap-1.5">
-						{(
-							[
-								{
-									key: "isUnitPrice",
-									label: cfg.isUnitPrice ? "단가계약" : "총액계약",
-									active: cfg.isUnitPrice,
-								},
-								{
-									key: "isBid",
-									label: cfg.isBid ? "입찰(품명번호)" : "1인 수의",
-									active: cfg.isBid,
-								},
-								{
-									key: "isReagent",
-									label: "제조시약 (위험성평가 포함)",
-									active: cfg.isReagent,
-								},
-							] as const
-						).map((t) => (
-							<button
-								key={t.key}
-								type="button"
-								onClick={() => {
-									if (t.key === "isReagent") {
-										const nextReagent = !cfg.isReagent;
-										setCfg((prev) => ({
-											...prev,
-											isReagent: nextReagent,
-											itemName: nextReagent
-												? prev.itemName === "일반항목 소모품"
-													? "제조시약"
-													: prev.itemName
-												: prev.itemName === "제조시약"
-													? "일반항목 소모품"
-													: prev.itemName,
-										}));
-										return;
-									}
-									setCfg({ ...cfg, [t.key]: !cfg[t.key] });
-								}}
-								className={`h-8 rounded-lg border px-2.5 text-[11px] font-bold transition-colors whitespace-nowrap ${
-									t.active
-										? "border-[#2563eb] bg-[#2563eb]/15 text-[#2563eb] dark:text-[#60a5fa]"
-										: "border-[#cbd5e1] dark:border-[#27272a] bg-white dark:bg-[#111115] text-[#64748b] dark:text-[#a1a1aa]"
-								}`}
-							>
-								{t.label}
-							</button>
-						))}
 					</div>
 				</div>
 			</section>

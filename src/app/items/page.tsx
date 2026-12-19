@@ -20,8 +20,8 @@ import {
 	adjustOutQty,
 	toggleReqStatus,
 	upsertSupply,
-} from "@/actions/supplies";
-import { ThemeToggle } from "@/components/ui/ThemeToggle";
+} from "./actions";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { useLogs, useSupplies } from "@/utils/supabase/hooks";
 import InventorySidebar from "./components/InventorySidebar";
 import ItemCard from "./components/ItemCard";

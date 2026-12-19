@@ -9,7 +9,7 @@ import {
 	exchangeQrGateTicketAction,
 	syncActiveDomainToSupabase,
 	verifyDocsPinAction,
-} from "../authActions";
+} from "../actions";
 
 // 같은 탭 내에서 모달 전환 시 불필요한 깜빡임을 막는 메모리 플래그 (실제 데이터 보호는 서버 httpOnly 쿠키가 담당)
 let sessionVerifiedCache = false;

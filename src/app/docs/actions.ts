@@ -2,6 +2,7 @@
 
 import crypto from "node:crypto";
 import { cookies, headers } from "next/headers";
+import { createClient } from "@/utils/supabase/server";
 
 const DOCS_COOKIE_NAME = "wms-docs-auth";
 const SEVEN_DAYS_SEC = 7 * 24 * 60 * 60;
@@ -21,10 +22,11 @@ async function getClientIp(): Promise<string> {
 
 function getSecretSalt(): string {
 	const secret =
-		process.env.SUPABASE_SERVICE_ROLE_KEY ||
-		process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+		process.env.DOCS_AUTH_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
 	if (!secret) {
-		throw new Error("Missing Supabase secret environment variable");
+		throw new Error(
+			"Missing DOCS_AUTH_SECRET or SUPABASE_SERVICE_ROLE_KEY environment variable",
+		);
 	}
 	return secret;
 }
@@ -121,13 +123,27 @@ export async function syncActiveDomainToSupabase(
 	origin: string,
 ): Promise<void> {
 	try {
+		if (!origin) return;
+		let parsed: URL;
+		try {
+			parsed = new URL(origin);
+		} catch {
+			return;
+		}
 		if (
-			!origin ||
-			origin.includes("localhost") ||
-			origin.includes("127.0.0.1")
+			parsed.protocol !== "https:" ||
+			parsed.hostname === "localhost" ||
+			parsed.hostname === "127.0.0.1"
 		) {
 			return;
 		}
+
+		const supabase = await createClient();
+		const {
+			data: { user },
+		} = await supabase.auth.getUser();
+		if (!user) return;
+
 		const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 		const supabaseKey =
 			process.env.SUPABASE_SERVICE_ROLE_KEY ||
@@ -143,7 +159,7 @@ export async function syncActiveDomainToSupabase(
 				"x-upsert": "true",
 			},
 			body: JSON.stringify({
-				origin,
+				origin: parsed.origin,
 				updatedAt: new Date().toISOString(),
 			}),
 			cache: "no-store",

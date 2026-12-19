@@ -246,10 +246,11 @@ export async function GET(request: Request) {
 			stationCount: Object.keys(stations).length,
 		});
 	} catch (err: unknown) {
+		console.error("[cron/nier-sync] Sync error:", err);
 		return NextResponse.json(
 			{
 				ok: false,
-				error: err instanceof Error ? err.message : "Sync failed",
+				error: "Sync failed",
 			},
 			{ status: 500 },
 		);

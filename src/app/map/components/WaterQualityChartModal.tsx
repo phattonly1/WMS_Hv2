@@ -6,7 +6,7 @@ import type {
 	RealtimeWaterQuality,
 	WaterQualityMetricKey,
 } from "../nierStationMap";
-import { Modal } from "@/components/ui/modal";
+import { Modal } from "@/components/modal";
 import { isGeneralMetricsUnreceived } from "./VectorMarkers";
 
 interface WaterQualityChartModalProps {

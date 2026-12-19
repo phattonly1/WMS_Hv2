@@ -2,7 +2,7 @@
 
 import { BookOpen, Check, Copy } from "lucide-react";
 import { useState } from "react";
-import { Modal } from "@/components/ui/modal";
+import { Modal } from "@/components/modal";
 import type { ReagentRowSpec } from "../constants";
 import { MANUAL_RECIPES, RAW_REAGENTS } from "../reagentManual";
 

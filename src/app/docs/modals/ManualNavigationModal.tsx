@@ -7,7 +7,7 @@ import {
 	FolderTree,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Modal } from "@/components/ui/modal";
+import { Modal } from "@/components/modal";
 import { matchChosung } from "@/utils/hangul";
 import type { ManualCategory, ManualItem } from "../types";
 

@@ -1,10 +1,10 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import * as fflate from "fflate";
 import { type NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 
 const FILE_NAME = "수질자동측정기기_사용시약_제조법.xlsx";
+const STORAGE_BUCKET = "Manual";
+const STORAGE_PATH = "reagent_manual.xlsx";
 
 export interface ExcelManualRecipe {
 	category: string;
@@ -144,12 +144,25 @@ export async function GET(request: NextRequest) {
 	} = await supabase.auth.getUser();
 
 	if (!user) {
-		return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
+		return NextResponse.json(
+			{ error: "로그인이 필요합니다." },
+			{ status: 401 },
+		);
 	}
 
 	try {
-		const filePath = path.join(process.cwd(), "private", "reagents", FILE_NAME);
-		const fileBuffer = await readFile(filePath);
+		const { data: blob, error: storageErr } = await supabase.storage
+			.from(STORAGE_BUCKET)
+			.download(STORAGE_PATH);
+
+		if (storageErr || !blob) {
+			return NextResponse.json(
+				{ error: "파일을 찾을 수 없습니다." },
+				{ status: 404 },
+			);
+		}
+
+		const fileBuffer = Buffer.from(await blob.arrayBuffer());
 
 		if (request.nextUrl.searchParams.get("format") === "json") {
 			const recipes = parseExcelManualRecipes(fileBuffer);

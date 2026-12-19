@@ -8,6 +8,8 @@ import {
 	BookOpen,
 	CheckSquare,
 	FilterX,
+	Pencil,
+	Plus,
 	Search,
 	Square,
 } from "lucide-react";
@@ -81,7 +83,7 @@ const MFG_GROUPS: Array<{
 			"새론이엔아이",
 			"티아이시스템",
 			"스펙스",
-			"윌로펌프",
+			"펌프",
 		],
 	},
 ];
@@ -101,7 +103,7 @@ const MFG_SORT_ORDER: Record<string, number> = {
 	새론이엔아이: 11,
 	티아이시스템: 12,
 	스펙스: 13,
-	윌로펌프: 14,
+	펌프: 14,
 };
 
 interface ProcurementWorkspaceTabProps {
@@ -121,6 +123,8 @@ interface ProcurementWorkspaceTabProps {
 	onUpdateEntry: (id: number, patch: Partial<PlanLineEntry>) => void;
 	onBulkToggleFiltered: (filteredIds: number[], select: boolean) => void;
 	onJumpToBomPart: (model: string, partCode: string) => void;
+	onAddMasterItem?: () => void;
+	onEditMasterItem?: (item: ConsumableItem) => void;
 }
 
 export default function ProcurementWorkspaceTab({
@@ -140,6 +144,8 @@ export default function ProcurementWorkspaceTab({
 	onUpdateEntry,
 	onBulkToggleFiltered,
 	onJumpToBomPart,
+	onAddMasterItem,
+	onEditMasterItem,
 }: ProcurementWorkspaceTabProps) {
 	const [sortKey, setSortKey] = useState<SortKey>("default");
 	const [sortDir, setSortDir] = useState<SortDir>("desc");
@@ -285,16 +291,17 @@ export default function ProcurementWorkspaceTab({
 				}
 				return a.id - b.id;
 			}
-			if (a.manufacturer === "윌로펌프" && b.manufacturer === "윌로펌프") {
-				const wiloOrder = [
+			if (a.manufacturer === "펌프" && b.manufacturer === "펌프") {
+				const pumpOrder = [
 					"TS40/13",
 					"PD-H953M",
 					"PD-1505I",
 					"PD-2205I",
+					"IPCH-0333N",
 					"PDU-550IL",
 				];
-				const ia = wiloOrder.indexOf(a.partNumber);
-				const ib = wiloOrder.indexOf(b.partNumber);
+				const ia = pumpOrder.indexOf(a.partNumber);
+				const ib = pumpOrder.indexOf(b.partNumber);
 				if (ia !== ib) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
 			}
 			const tierA = getDefaultTier(a);
@@ -458,6 +465,17 @@ export default function ProcurementWorkspaceTab({
 								<FilterX size={12} />
 								<span>초기화</span>
 							</button>
+							{onAddMasterItem && (
+								<button
+									type="button"
+									onClick={onAddMasterItem}
+									className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] px-2.5 text-[11px] font-bold text-white transition-colors whitespace-nowrap"
+									title="단가 마스터에 신규 품목 추가"
+								>
+									<Plus size={12} />
+									<span>품목 추가</span>
+								</button>
+							)}
 						</div>
 
 						<div className="tabular-nums text-[11px] font-bold text-[#2563eb] dark:text-[#60a5fa] shrink-0">
@@ -719,6 +737,17 @@ export default function ProcurementWorkspaceTab({
 												<span className="text-xs font-bold text-[#0f172a] dark:text-white break-keep">
 													{item.name}
 												</span>
+												{onEditMasterItem && (
+													<button
+														type="button"
+														onClick={() => onEditMasterItem(item)}
+														title="단가 마스터 품목 수정"
+														aria-label={`${item.name} 마스터 수정`}
+														className="inline-flex h-5 w-5 items-center justify-center rounded text-[#94a3b8] hover:bg-[#e2e8f0] dark:hover:bg-[#27272a] hover:text-[#2563eb] dark:hover:text-[#60a5fa] transition-colors shrink-0"
+													>
+														<Pencil size={11} />
+													</button>
+												)}
 												{isDiscontinuedItem(item) && (
 													<span className="rounded bg-[#ef4444]/15 border border-[#ef4444]/30 px-1.5 py-0.5 text-[10px] font-bold text-[#dc2626] dark:text-[#f87171] whitespace-nowrap">
 														단종

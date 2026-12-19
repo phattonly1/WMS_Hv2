@@ -627,10 +627,10 @@ export const MANUFACTURER_CONTRACT_LIST: ManufacturerContractRow[] = [
 		note: "측정소 채수시설 관련 각종 보수·공사 지원",
 	},
 	{
-		id: "mfg-wilo",
-		name: "윌로펌프",
+		id: "mfg-pump",
+		name: "펌프",
 		category: "부대장비·기타",
-		equipment: "Wilo (PD · TS · PDU)",
+		equipment: "취수·배수펌프 (Wilo · 한일 등)",
 		maintenanceItems: "펌프",
 		materialItems: "-",
 		note: "측정소 채수·이송용 펌프 공급 및 교체",

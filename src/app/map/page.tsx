@@ -24,8 +24,8 @@ import {
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Modal } from "@/components/ui/modal";
-import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { Modal } from "@/components/modal";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { useStations } from "@/utils/supabase/hooks";
 import { StationBottomSheet } from "./components/StationBottomSheet";
 import { StationListModal } from "./components/StationListModal";

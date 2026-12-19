@@ -13,6 +13,7 @@ export interface ConsumableItem {
 	price25: number | null;
 	price26: number | null;
 	bidPrice?: number | null;
+	basis?: string;
 	note: string;
 }
 
@@ -106,7 +107,7 @@ export const MANUFACTURERS = [
 	"새론이엔아이",
 	"티아이시스템",
 	"스펙스",
-	"윌로펌프",
+	"펌프",
 ] as const;
 
 export const PART_GROUPS = [
@@ -143,8 +144,7 @@ export const MANUFACTURER_BADGE: Record<string, string> = {
 	BL프로세스:
 		"bg-[#2563eb]/15 text-[#2563eb] dark:text-[#60a5fa] border-[#2563eb]/30",
 	iTOX: "bg-[#f59e0b]/15 text-[#f59e0b] dark:text-[#fbbf24] border-[#f59e0b]/30",
-	윌로펌프:
-		"bg-[#10b981]/15 text-[#059669] dark:text-[#34d399] border-[#10b981]/30",
+	펌프: "bg-[#10b981]/15 text-[#059669] dark:text-[#34d399] border-[#10b981]/30",
 };
 
 export const GROUP_BADGE: Record<string, string> = {
@@ -371,6 +371,7 @@ export function createDefaultPlanState(
 		entries[item.id] = {
 			selected: autoSelect,
 			qty: parseBaseQty(item.baseQty),
+			basis: item.basis || "",
 			memo: "",
 		};
 	}

@@ -5,12 +5,10 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { parseStationArray, type Station } from "@/app/map/stationData";
 import { NATIONAL_STATION_ORDER_NAMES } from "@/app/map/stations/stationOrder";
-import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import OtpGate from "@/components/OtpGate";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { useStations } from "@/utils/supabase/hooks";
-import {
-	matchStationRecipes,
-	RAW_REAGENTS,
-} from "../reagentManual";
+import { matchStationRecipes, RAW_REAGENTS } from "../reagentManual";
 
 const GROUP_STORAGE_KEY = "wms_reagent_station_groups_v1";
 
@@ -39,6 +37,14 @@ const formatQty = (val: number) => {
 };
 
 export default function ReagentUsageAndManualPage() {
+	return (
+		<OtpGate>
+			<ReagentUsageAndManualPageContent />
+		</OtpGate>
+	);
+}
+
+function ReagentUsageAndManualPageContent() {
 	const { stations: allStations, isLoading: isLoadingStations } = useStations();
 
 	// 2개 그룹 체크 상태 (stationKey -> boolean)
@@ -242,7 +248,8 @@ export default function ReagentUsageAndManualPage() {
 								사용시약 제조법(2027.01)
 							</h2>
 							<p className="text-xs text-[#64748b] dark:text-[#a1a1aa] break-keep">
-								모바일에서는 제조법 원본 엑셀 다운로드만 제공됩니다. 측정소별 원시약 환산표는 PC 화면에서 확인해 주세요.
+								모바일에서는 제조법 원본 엑셀 다운로드만 제공됩니다. 측정소별
+								원시약 환산표는 PC 화면에서 확인해 주세요.
 							</p>
 						</div>
 						<a
@@ -263,170 +270,170 @@ export default function ReagentUsageAndManualPage() {
 					</div>
 				) : (
 					<section className="hidden lg:flex flex-1 min-h-0 flex-col bg-white dark:bg-[#111115] rounded-xl border border-[#d7dfe9] dark:border-[#2a2a32] overflow-hidden shadow-xs">
-							<div className="px-3 py-2 border-b border-[#e2e8f0] dark:border-[#23232b] bg-[#f8fafc] dark:bg-[#14141a] flex items-center justify-between shrink-0">
-								<h2 className="text-xs font-bold text-[#0f172a] dark:text-white">
-									원시약 환산 사용량 (g / mL · 월간 기준)
-								</h2>
-								<span className="text-[11px] text-[#64748b] dark:text-[#a1a1aa]">
-									활성 원시약 {activeRawColumns.length}종
-								</span>
-							</div>
-							<div className="flex-1 overflow-auto">
-								<table className="w-full border-collapse text-xs">
-									<thead className="sticky top-0 z-20 bg-[#f1f5f9] dark:bg-[#18181f] text-[#334155] dark:text-[#e4e4e7]">
-										<tr>
-											<th className="sticky left-0 z-30 bg-[#f1f5f9] dark:bg-[#18181f] px-3 py-2 text-left font-bold border-b border-r border-[#d7dfe9] dark:border-[#2a2a32] whitespace-nowrap min-w-[110px]">
-												측정소 ({stationUsageRows.length})
-											</th>
-											<th className="px-2 py-1.5 text-center font-bold border-b border-r border-[#d7dfe9] dark:border-[#2a2a32] whitespace-nowrap w-12 text-blue-600 dark:text-blue-400">
-												<div>그룹1</div>
-												<div className="text-[10px] font-normal">
-													({group1Set.length})
+						<div className="px-3 py-2 border-b border-[#e2e8f0] dark:border-[#23232b] bg-[#f8fafc] dark:bg-[#14141a] flex items-center justify-between shrink-0">
+							<h2 className="text-xs font-bold text-[#0f172a] dark:text-white">
+								원시약 환산 사용량 (g / mL · 월간 기준)
+							</h2>
+							<span className="text-[11px] text-[#64748b] dark:text-[#a1a1aa]">
+								활성 원시약 {activeRawColumns.length}종
+							</span>
+						</div>
+						<div className="flex-1 overflow-auto">
+							<table className="w-full border-collapse text-xs">
+								<thead className="sticky top-0 z-20 bg-[#f1f5f9] dark:bg-[#18181f] text-[#334155] dark:text-[#e4e4e7]">
+									<tr>
+										<th className="sticky left-0 z-30 bg-[#f1f5f9] dark:bg-[#18181f] px-3 py-2 text-left font-bold border-b border-r border-[#d7dfe9] dark:border-[#2a2a32] whitespace-nowrap min-w-[110px]">
+											측정소 ({stationUsageRows.length})
+										</th>
+										<th className="px-2 py-1.5 text-center font-bold border-b border-r border-[#d7dfe9] dark:border-[#2a2a32] whitespace-nowrap w-12 text-blue-600 dark:text-blue-400">
+											<div>그룹1</div>
+											<div className="text-[10px] font-normal">
+												({group1Set.length})
+											</div>
+										</th>
+										<th className="px-2 py-1.5 text-center font-bold border-b border-r border-[#d7dfe9] dark:border-[#2a2a32] whitespace-nowrap w-12 text-emerald-600 dark:text-emerald-400">
+											<div>그룹2</div>
+											<div className="text-[10px] font-normal">
+												({group2Set.length})
+											</div>
+										</th>
+										{activeRawColumns.map((col) => (
+											<th
+												key={col.no}
+												className="px-2.5 py-1.5 text-right font-bold border-b border-r border-[#d7dfe9] dark:border-[#2a2a32] whitespace-nowrap min-w-[82px]"
+												title={`${col.nameKr} (${col.formula})`}
+											>
+												<div className="text-[11px] leading-tight">
+													{col.nameKr}
+												</div>
+												<div className="text-[10px] font-normal text-[#64748b] dark:text-[#a1a1aa]">
+													({col.unit})
 												</div>
 											</th>
-											<th className="px-2 py-1.5 text-center font-bold border-b border-r border-[#d7dfe9] dark:border-[#2a2a32] whitespace-nowrap w-12 text-emerald-600 dark:text-emerald-400">
-												<div>그룹2</div>
-												<div className="text-[10px] font-normal">
-													({group2Set.length})
-												</div>
-											</th>
-											{activeRawColumns.map((col) => (
-												<th
-													key={col.no}
-													className="px-2.5 py-1.5 text-right font-bold border-b border-r border-[#d7dfe9] dark:border-[#2a2a32] whitespace-nowrap min-w-[82px]"
-													title={`${col.nameKr} (${col.formula})`}
-												>
-													<div className="text-[11px] leading-tight">
-														{col.nameKr}
-													</div>
-													<div className="text-[10px] font-normal text-[#64748b] dark:text-[#a1a1aa]">
-														({col.unit})
-													</div>
-												</th>
-											))}
-										</tr>
-									</thead>
-									<tbody>
-										{stationUsageRows.map(({ station, rawMap }) => {
-											const stKey = String(station.id ?? station.name);
-											const inG1 = group1Set.includes(stKey);
-											const inG2 = group2Set.includes(stKey);
-											return (
-												<tr
-													key={stKey}
-													className="hover:bg-blue-50/40 dark:hover:bg-blue-950/20 border-b border-[#e2e8f0] dark:border-[#23232b]"
-												>
-													<td className="sticky left-0 z-10 bg-white dark:bg-[#111115] px-3 py-1.5 font-semibold border-r border-[#d7dfe9] dark:border-[#2a2a32] whitespace-nowrap">
-														{station.name}
-													</td>
-													<td className="px-2 py-1.5 text-center border-r border-[#e2e8f0] dark:border-[#23232b]">
-														<input
-															type="checkbox"
-															checked={inG1}
-															onChange={() => toggleGroupStation(1, stKey)}
-															className="w-3.5 h-3.5 accent-blue-600 cursor-pointer"
-														/>
-													</td>
-													<td className="px-2 py-1.5 text-center border-r border-[#e2e8f0] dark:border-[#23232b]">
-														<input
-															type="checkbox"
-															checked={inG2}
-															onChange={() => toggleGroupStation(2, stKey)}
-															className="w-3.5 h-3.5 accent-emerald-600 cursor-pointer"
-														/>
-													</td>
-													{activeRawColumns.map((col) => {
-														const val = rawMap.get(col.no) ?? 0;
-														return (
-															<td
-																key={col.no}
-																className={`px-2.5 py-1.5 text-right font-mono border-r border-[#e2e8f0] dark:border-[#23232b] whitespace-nowrap ${
-																	val > 0
-																		? "text-[#0f172a] dark:text-[#f8fafc]"
-																		: "text-[#cbd5e1] dark:text-[#3f3f46]"
-																}`}
-															>
-																{formatQty(val)}
-															</td>
-														);
-													})}
-												</tr>
-											);
-										})}
-									</tbody>
-									<tfoot className="sticky bottom-0 z-20 font-bold">
-										{group1Set.length > 0 && (
-											<tr className="bg-blue-50/95 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300">
-												<td
-													colSpan={3}
-													className="sticky left-0 z-30 bg-blue-50/95 dark:bg-blue-950/60 px-3 py-1.5 border-t border-r border-[#cbd5e1] dark:border-[#2e3a59] whitespace-nowrap"
-												>
-													그룹1 소계 ({group1Set.length}개소 · 월)
+										))}
+									</tr>
+								</thead>
+								<tbody>
+									{stationUsageRows.map(({ station, rawMap }) => {
+										const stKey = String(station.id ?? station.name);
+										const inG1 = group1Set.includes(stKey);
+										const inG2 = group2Set.includes(stKey);
+										return (
+											<tr
+												key={stKey}
+												className="hover:bg-blue-50/40 dark:hover:bg-blue-950/20 border-b border-[#e2e8f0] dark:border-[#23232b]"
+											>
+												<td className="sticky left-0 z-10 bg-white dark:bg-[#111115] px-3 py-1.5 font-semibold border-r border-[#d7dfe9] dark:border-[#2a2a32] whitespace-nowrap">
+													{station.name}
 												</td>
-												{activeRawColumns.map((col) => (
-													<td
-														key={col.no}
-														className="px-2.5 py-1.5 text-right font-mono border-t border-r border-[#cbd5e1] dark:border-[#2e3a59] whitespace-nowrap"
-													>
-														{formatQty(groupSubtotals.g1Raw.get(col.no) ?? 0)}
-													</td>
-												))}
-											</tr>
-										)}
-										{group2Set.length > 0 && (
-											<tr className="bg-emerald-50/95 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
-												<td
-													colSpan={3}
-													className="sticky left-0 z-30 bg-emerald-50/95 dark:bg-emerald-950/60 px-3 py-1.5 border-t border-r border-[#cbd5e1] dark:border-[#1f3d32] whitespace-nowrap"
-												>
-													그룹2 소계 ({group2Set.length}개소 · 월)
+												<td className="px-2 py-1.5 text-center border-r border-[#e2e8f0] dark:border-[#23232b]">
+													<input
+														type="checkbox"
+														checked={inG1}
+														onChange={() => toggleGroupStation(1, stKey)}
+														className="w-3.5 h-3.5 accent-blue-600 cursor-pointer"
+													/>
 												</td>
-												{activeRawColumns.map((col) => (
-													<td
-														key={col.no}
-														className="px-2.5 py-1.5 text-right font-mono border-t border-r border-[#cbd5e1] dark:border-[#1f3d32] whitespace-nowrap"
-													>
-														{formatQty(groupSubtotals.g2Raw.get(col.no) ?? 0)}
-													</td>
-												))}
+												<td className="px-2 py-1.5 text-center border-r border-[#e2e8f0] dark:border-[#23232b]">
+													<input
+														type="checkbox"
+														checked={inG2}
+														onChange={() => toggleGroupStation(2, stKey)}
+														className="w-3.5 h-3.5 accent-emerald-600 cursor-pointer"
+													/>
+												</td>
+												{activeRawColumns.map((col) => {
+													const val = rawMap.get(col.no) ?? 0;
+													return (
+														<td
+															key={col.no}
+															className={`px-2.5 py-1.5 text-right font-mono border-r border-[#e2e8f0] dark:border-[#23232b] whitespace-nowrap ${
+																val > 0
+																	? "text-[#0f172a] dark:text-[#f8fafc]"
+																	: "text-[#cbd5e1] dark:text-[#3f3f46]"
+															}`}
+														>
+															{formatQty(val)}
+														</td>
+													);
+												})}
 											</tr>
-										)}
-										<tr className="bg-[#e2e8f0] dark:bg-[#1e293b] text-[#0f172a] dark:text-white">
+										);
+									})}
+								</tbody>
+								<tfoot className="sticky bottom-0 z-20 font-bold">
+									{group1Set.length > 0 && (
+										<tr className="bg-blue-50/95 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300">
 											<td
 												colSpan={3}
-												className="sticky left-0 z-30 bg-[#e2e8f0] dark:bg-[#1e293b] px-3 py-1.5 border-t border-r border-[#cbd5e1] dark:border-[#334155] whitespace-nowrap"
+												className="sticky left-0 z-30 bg-blue-50/95 dark:bg-blue-950/60 px-3 py-1.5 border-t border-r border-[#cbd5e1] dark:border-[#2e3a59] whitespace-nowrap"
 											>
-												월간 합계
+												그룹1 소계 ({group1Set.length}개소 · 월)
 											</td>
 											{activeRawColumns.map((col) => (
 												<td
 													key={col.no}
-													className="px-2.5 py-1.5 text-right font-mono border-t border-r border-[#cbd5e1] dark:border-[#334155] whitespace-nowrap"
+													className="px-2.5 py-1.5 text-right font-mono border-t border-r border-[#cbd5e1] dark:border-[#2e3a59] whitespace-nowrap"
 												>
-													{formatQty(rawTotals.get(col.no) ?? 0)}
+													{formatQty(groupSubtotals.g1Raw.get(col.no) ?? 0)}
 												</td>
 											))}
 										</tr>
-										<tr className="bg-[#dbeafe] dark:bg-[#1e3a5f] text-[#1e3a8a] dark:text-blue-200">
+									)}
+									{group2Set.length > 0 && (
+										<tr className="bg-emerald-50/95 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
 											<td
 												colSpan={3}
-												className="sticky left-0 z-30 bg-[#dbeafe] dark:bg-[#1e3a5f] px-3 py-1.5 border-t border-r border-[#93c5fd] dark:border-[#1d4ed8] whitespace-nowrap"
+												className="sticky left-0 z-30 bg-emerald-50/95 dark:bg-emerald-950/60 px-3 py-1.5 border-t border-r border-[#cbd5e1] dark:border-[#1f3d32] whitespace-nowrap"
 											>
-												연간 합계 (×12)
+												그룹2 소계 ({group2Set.length}개소 · 월)
 											</td>
 											{activeRawColumns.map((col) => (
 												<td
 													key={col.no}
-													className="px-2.5 py-1.5 text-right font-mono border-t border-r border-[#93c5fd] dark:border-[#1d4ed8] whitespace-nowrap"
+													className="px-2.5 py-1.5 text-right font-mono border-t border-r border-[#cbd5e1] dark:border-[#1f3d32] whitespace-nowrap"
 												>
-													{formatQty((rawTotals.get(col.no) ?? 0) * 12)}
+													{formatQty(groupSubtotals.g2Raw.get(col.no) ?? 0)}
 												</td>
 											))}
 										</tr>
-									</tfoot>
-								</table>
-							</div>
-						</section>
+									)}
+									<tr className="bg-[#e2e8f0] dark:bg-[#1e293b] text-[#0f172a] dark:text-white">
+										<td
+											colSpan={3}
+											className="sticky left-0 z-30 bg-[#e2e8f0] dark:bg-[#1e293b] px-3 py-1.5 border-t border-r border-[#cbd5e1] dark:border-[#334155] whitespace-nowrap"
+										>
+											월간 합계
+										</td>
+										{activeRawColumns.map((col) => (
+											<td
+												key={col.no}
+												className="px-2.5 py-1.5 text-right font-mono border-t border-r border-[#cbd5e1] dark:border-[#334155] whitespace-nowrap"
+											>
+												{formatQty(rawTotals.get(col.no) ?? 0)}
+											</td>
+										))}
+									</tr>
+									<tr className="bg-[#dbeafe] dark:bg-[#1e3a5f] text-[#1e3a8a] dark:text-blue-200">
+										<td
+											colSpan={3}
+											className="sticky left-0 z-30 bg-[#dbeafe] dark:bg-[#1e3a5f] px-3 py-1.5 border-t border-r border-[#93c5fd] dark:border-[#1d4ed8] whitespace-nowrap"
+										>
+											연간 합계 (×12)
+										</td>
+										{activeRawColumns.map((col) => (
+											<td
+												key={col.no}
+												className="px-2.5 py-1.5 text-right font-mono border-t border-r border-[#93c5fd] dark:border-[#1d4ed8] whitespace-nowrap"
+											>
+												{formatQty((rawTotals.get(col.no) ?? 0) * 12)}
+											</td>
+										))}
+									</tr>
+								</tfoot>
+							</table>
+						</div>
+					</section>
 				)}
 			</main>
 		</div>

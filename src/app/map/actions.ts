@@ -3,9 +3,21 @@
 import { createClient } from "@/utils/supabase/server";
 import type { MapMarker, Station, StationMaster } from "./stationData";
 
+async function requireAuth(supabase: Awaited<ReturnType<typeof createClient>>) {
+	const {
+		data: { user },
+	} = await supabase.auth.getUser();
+	if (!user) {
+		return { error: "로그인이 필요합니다." };
+	}
+	return null;
+}
+
 // 측정소 추가/수정 (stations_master 및 map_markers 대응)
 export async function upsertStation(stationData: Partial<Station>) {
 	const supabase = await createClient();
+	const authErr = await requireAuth(supabase);
+	if (authErr) return authErr;
 
 	const { id, ...rest } = stationData;
 	const isMarker = rest.type === "poi";
@@ -102,6 +114,8 @@ export async function upsertStation(stationData: Partial<Station>) {
 // ============================================================
 export async function upsertStationMaster(data: Partial<StationMaster>) {
 	const supabase = await createClient();
+	const authErr = await requireAuth(supabase);
+	if (authErr) return authErr;
 	const { id, ...item } = data;
 
 	const matchKey = id || (item as { station_id?: string }).station_id;
@@ -139,6 +153,8 @@ export async function upsertStationMaster(data: Partial<StationMaster>) {
 // ============================================================
 export async function upsertMapMarker(data: Partial<MapMarker>) {
 	const supabase = await createClient();
+	const authErr = await requireAuth(supabase);
+	if (authErr) return authErr;
 	const { id, ...item } = data;
 
 	const res = id
@@ -154,6 +170,8 @@ export async function upsertMapMarker(data: Partial<MapMarker>) {
 
 export async function deleteMapMarker(id: string) {
 	const supabase = await createClient();
+	const authErr = await requireAuth(supabase);
+	if (authErr) return authErr;
 	const { error } = await supabase.from("map_markers").delete().eq("id", id);
 	if (error) return { error: error.message };
 	return { success: true };

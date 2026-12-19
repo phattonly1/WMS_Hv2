@@ -4,10 +4,10 @@ import { Download, Film, PlayCircle, QrCode, Video } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Modal } from "@/components/ui/modal";
+import { Modal } from "@/components/modal";
 import { matchChosung } from "@/utils/hangul";
 import { DocsPinGate } from "../components/DocsPinGate";
-import { VIDEO_CATEGORIES, VIDEO_DATA } from "../video/data";
+import { VIDEO_CATEGORIES, VIDEO_DATA } from "../videoData";
 
 interface VideoModalProps {
 	isOpen: boolean;

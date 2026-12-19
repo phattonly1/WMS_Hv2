@@ -1,6 +1,6 @@
 "use server";
 
-import { checkDocsPinSession } from "@/app/docs/authActions";
+import { checkDocsPinSession } from "@/app/docs/actions";
 import { createClient } from "@/utils/supabase/server";
 
 export interface StorageItem {
@@ -86,7 +86,11 @@ export async function listManualStorageFiles(
 		}
 
 		const items: StorageItem[] = data
-			.filter((file) => file.name !== ".emptyFolderPlaceholder")
+			.filter(
+				(file) =>
+					file.name !== ".emptyFolderPlaceholder" &&
+					file.name !== "reagent_manual.xlsx",
+			)
 			.map((file) => {
 				const isFolder =
 					!file.id &&

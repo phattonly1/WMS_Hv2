@@ -5,7 +5,7 @@ import Image from "next/image";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Modal } from "@/components/ui/modal";
+import { Modal } from "@/components/modal";
 import { createClient } from "@/utils/supabase/client";
 import type { Supply } from "../types";
 

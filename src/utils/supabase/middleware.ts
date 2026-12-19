@@ -163,6 +163,7 @@ export async function updateSession(request: NextRequest) {
 				maxAge: 24 * 60 * 60,
 				httpOnly: true,
 				sameSite: "lax",
+				secure: process.env.NODE_ENV === "production",
 			});
 		}
 	}
@@ -186,7 +187,9 @@ export async function updateSession(request: NextRequest) {
 		const nextParam = request.nextUrl.searchParams.get("next");
 		if (nextParam?.startsWith("/") && !nextParam.startsWith("//")) {
 			const redirectUrl = new URL(nextParam, request.url);
-			return NextResponse.redirect(redirectUrl);
+			if (redirectUrl.origin === new URL(request.url).origin) {
+				return NextResponse.redirect(redirectUrl);
+			}
 		}
 		const url = request.nextUrl.clone();
 		url.pathname = "/dashboard";

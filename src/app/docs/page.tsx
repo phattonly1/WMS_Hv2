@@ -1,5 +1,5 @@
 import DocsClientView from "./components/DocsClientView";
-import { getAllManualCategories } from "./utils/markdownLoader";
+import { getAllManualCategories } from "./markdownLoader";
 
 export const dynamic = "force-dynamic";
 

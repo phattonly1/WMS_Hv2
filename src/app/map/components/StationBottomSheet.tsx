@@ -11,7 +11,7 @@ import {
 	MapPin,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Modal } from "@/components/ui/modal";
+import { Modal } from "@/components/modal";
 import {
 	getNierStationCode,
 	getRealtimeWaterQuality,

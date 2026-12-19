@@ -3,7 +3,7 @@
 import { LogOut, Minus, Plus, ShoppingCart } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Modal } from "@/components/ui/modal";
+import { Modal } from "@/components/modal";
 import type { Supply } from "../types";
 
 interface ActionModalProps {

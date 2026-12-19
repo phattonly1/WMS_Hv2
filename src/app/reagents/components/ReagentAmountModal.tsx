@@ -2,7 +2,7 @@
 
 import { BookOpen, FlaskConical, Plus, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Modal } from "@/components/ui/modal";
+import { Modal } from "@/components/modal";
 import {
 	parseCellExpression,
 	type ReagentRowSpec,

@@ -29,6 +29,7 @@ export async function login(formData: FormData) {
 		maxAge: 24 * 60 * 60,
 		httpOnly: true,
 		sameSite: "lax",
+		secure: process.env.NODE_ENV === "production",
 	});
 
 	revalidatePath("/", "layout");

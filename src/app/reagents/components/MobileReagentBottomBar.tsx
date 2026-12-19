@@ -2,7 +2,7 @@
 
 import { Calendar } from "lucide-react";
 import { useState } from "react";
-import { Modal } from "@/components/ui/modal";
+import { Modal } from "@/components/modal";
 import {
 	formatSheetShortTitle,
 	getDeadlineDDay,

@@ -10,7 +10,8 @@ import {
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { parseStationArray, type Station } from "@/app/map/stationData";
-import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import OtpGate from "@/components/OtpGate";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { useStations } from "@/utils/supabase/hooks";
 import {
 	MANUAL_CATEGORIES,
@@ -30,11 +31,7 @@ interface ExcelManualRecipe {
 }
 
 const normalizeText = (s: string) =>
-	s
-		.replace(/\s+/g, " ")
-		.replace(/[·•]/g, "")
-		.trim()
-		.toLowerCase();
+	s.replace(/\s+/g, " ").replace(/[·•]/g, "").trim().toLowerCase();
 
 const formatPerLiterSummary = (recipe: ManualRecipe): string => {
 	if (!recipe.ingredients.length || !recipe.batchVolumeL) return "-";
@@ -54,6 +51,14 @@ const formatPerLiterSummary = (recipe: ManualRecipe): string => {
 };
 
 export default function ReagentMatchingPage() {
+	return (
+		<OtpGate>
+			<ReagentMatchingPageContent />
+		</OtpGate>
+	);
+}
+
+function ReagentMatchingPageContent() {
 	const { stations: allStations, isLoading: isLoadingStations } = useStations();
 
 	const [selectedCategory, setSelectedCategory] = useState<string>("전체");
@@ -76,9 +81,7 @@ export default function ReagentMatchingPage() {
 			const json = (await res.json()) as { recipes?: ExcelManualRecipe[] };
 			setExcelRecipes(json.recipes ?? []);
 		} catch (err) {
-			setExcelError(
-				err instanceof Error ? err.message : "원본 엑셀 파싱 오류",
-			);
+			setExcelError(err instanceof Error ? err.message : "원본 엑셀 파싱 오류");
 		} finally {
 			setIsLoadingExcel(false);
 		}
@@ -240,7 +243,8 @@ export default function ReagentMatchingPage() {
 								웹 데이터 · 엑셀 원본 대조 및 기기 매칭
 							</h1>
 							<p className="text-[10px] text-[#64748b] dark:text-[#a1a1aa] truncate">
-								웹 데이터(reagentManual.ts) vs 엑셀 원본(수질자동측정기기_사용시약_제조법.xlsx)
+								웹 데이터(reagentManual.ts) vs 엑셀
+								원본(수질자동측정기기_사용시약_제조법.xlsx)
 							</p>
 						</div>
 					</div>
@@ -283,10 +287,21 @@ export default function ReagentMatchingPage() {
 				{/* 데이터 출처 범례 */}
 				<div className="px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#111115] border border-[#d7dfe9] dark:border-[#2a2a32] text-[11px] text-[#475569] dark:text-[#a1a1aa] flex flex-wrap items-center gap-x-4 gap-y-1">
 					<span>
-						<strong className="text-blue-600 dark:text-blue-400">웹 데이터</strong> : 주문 시트·사용량 계산에 실제 반영되는 데이터 (<code className="font-mono text-[10.5px]">reagentManual.ts</code>)
+						<strong className="text-blue-600 dark:text-blue-400">
+							웹 데이터
+						</strong>{" "}
+						: 주문 시트·사용량 계산에 실제 반영되는 데이터 (
+						<code className="font-mono text-[10.5px]">reagentManual.ts</code>)
 					</span>
 					<span>
-						<strong className="text-[#0f172a] dark:text-white">엑셀 원본</strong> : 다운로드용 제조법 원본 파일 (<code className="font-mono text-[10.5px]">수질자동측정기기_사용시약_제조법.xlsx</code>)
+						<strong className="text-[#0f172a] dark:text-white">
+							엑셀 원본
+						</strong>{" "}
+						: 다운로드용 제조법 원본 파일 (
+						<code className="font-mono text-[10.5px]">
+							수질자동측정기기_사용시약_제조법.xlsx
+						</code>
+						)
 					</span>
 				</div>
 
@@ -343,7 +358,9 @@ export default function ReagentMatchingPage() {
 					<div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 space-y-2">
 						<div className="flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-300">
 							<AlertTriangle size={14} />
-							<span>제조법에 매칭되지 않은 DB 기기 ({unmatchedDevices.length}종)</span>
+							<span>
+								제조법에 매칭되지 않은 DB 기기 ({unmatchedDevices.length}종)
+							</span>
 						</div>
 						<div className="flex flex-wrap gap-1.5">
 							{unmatchedDevices.map((d) => (

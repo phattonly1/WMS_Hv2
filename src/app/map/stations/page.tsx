@@ -4,7 +4,8 @@ import { ChevronDown, Database, List, Save, Table2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import OtpGate from "@/components/OtpGate";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { useStations } from "@/utils/supabase/hooks";
 import { upsertStation } from "../actions";
 import type { Station } from "../stationData";
@@ -15,6 +16,14 @@ import { StationSummaryTab } from "./components/StationSummaryTab";
 type TabType = "manager" | "summary";
 
 export default function StationEditorPage() {
+	return (
+		<OtpGate>
+			<StationEditorPageContent />
+		</OtpGate>
+	);
+}
+
+function StationEditorPageContent() {
 	const router = useRouter();
 	const { stations, isLoading, refresh } = useStations();
 	const [activeTab, setActiveTab] = useState<TabType>("manager");

@@ -1,7 +1,7 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
-import { useTheme } from "../providers/ThemeProvider";
+import { useTheme } from "./ThemeProvider";
 
 interface ThemeToggleProps {
 	className?: string;
