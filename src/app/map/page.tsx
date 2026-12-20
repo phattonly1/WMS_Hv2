@@ -25,6 +25,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Modal } from "@/components/modal";
+import OtpGate from "@/components/OtpGate";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useStations } from "@/utils/supabase/hooks";
 import { StationBottomSheet } from "./components/StationBottomSheet";
@@ -194,7 +195,7 @@ export default function MapPage() {
 		isSidebarOpen || isAdminMenuOpen || selectedStation || chartStation,
 	);
 
-	return (
+	const mapView = (
 		<div
 			id="main-content"
 			className="fixed inset-0 w-full h-dvh bg-slate-50 dark:bg-slate-950 overflow-hidden overscroll-none font-sans select-none"
@@ -1123,4 +1124,6 @@ export default function MapPage() {
 			)}
 		</div>
 	);
+
+	return isEditMode ? <OtpGate>{mapView}</OtpGate> : mapView;
 }

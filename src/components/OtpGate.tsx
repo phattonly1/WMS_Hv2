@@ -123,6 +123,34 @@ export default function OtpGate({ children }: OtpGateProps) {
 		[factorId, submitting],
 	);
 
+	const handleReset = useCallback(async () => {
+		if (!factorId || submitting) return;
+		setSubmitting(true);
+		setErrorMsg("");
+		try {
+			const supabase = createClient();
+			const { error } = await supabase.auth.mfa.unenroll({ factorId });
+			if (error) {
+				setErrorMsg(
+					error.message ||
+						"기존 인증기 해제에 실패했습니다. 1회 인증 후 다시 시도하거나 Supabase 대시보드에서 삭제해 주세요.",
+				);
+				return;
+			}
+			setCode("");
+			setFactorId("");
+			setQrCode("");
+			setSecret("");
+			await initMfa();
+		} catch (err) {
+			setErrorMsg(
+				err instanceof Error ? err.message : "인증기 초기화에 실패했습니다.",
+			);
+		} finally {
+			setSubmitting(false);
+		}
+	}, [factorId, initMfa, submitting]);
+
 	if (status === "verified") {
 		return <>{children}</>;
 	}
@@ -263,6 +291,17 @@ export default function OtpGate({ children }: OtpGateProps) {
 								{submitting ? "확인 중..." : "인증하기"}
 							</button>
 						</div>
+
+						{status === "verify" && (
+							<button
+								type="button"
+								disabled={submitting}
+								onClick={() => void handleReset()}
+								className="text-[11px] font-medium text-[#64748b] underline underline-offset-2 hover:text-[#0f172a] dark:text-[#a1a1aa] dark:hover:text-white disabled:opacity-50"
+							>
+								기존 인증기 해제하고 QR 다시 등록
+							</button>
+						)}
 					</form>
 				)}
 			</div>

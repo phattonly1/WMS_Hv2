@@ -9,8 +9,10 @@ import {
 	FileSpreadsheet,
 	FileText,
 	Layers,
+	Lock,
 	PackageCheck,
 	Scale,
+	Unlock,
 	Wallet,
 } from "lucide-react";
 import Link from "next/link";
@@ -55,6 +57,29 @@ function ContractsPageContent() {
 	const [bomData, setBomData] = useState<BomDataset>({});
 	const [loading, setLoading] = useState(true);
 	const [isSavingDb, setIsSavingDb] = useState(false);
+	const [isLocked, setIsLocked] = useState(true);
+
+	useEffect(() => {
+		try {
+			const saved = window.localStorage.getItem("contracts_locked");
+			if (saved === "0") setIsLocked(false);
+		} catch {
+			// ignore storage error
+		}
+	}, []);
+
+	const handleToggleLock = useCallback(() => {
+		setIsLocked((prev) => {
+			const next = !prev;
+			try {
+				window.localStorage.setItem("contracts_locked", next ? "1" : "0");
+			} catch {
+				// ignore storage error
+			}
+			toast.info(next ? "편집이 잠겼습니다." : "편집 잠금이 해제되었습니다.");
+			return next;
+		});
+	}, []);
 	const [masterModalState, setMasterModalState] = useState<{
 		open: boolean;
 		item: ConsumableItem | null;
@@ -470,6 +495,10 @@ function ContractsPageContent() {
 
 	const handleUpdateEntry = useCallback(
 		(id: number, patch: Partial<PlanLineEntry>) => {
+			if (isLocked) {
+				toast.info("편집 잠금 상태입니다. 상단 잠금 해제 버튼을 눌러주세요.");
+				return;
+			}
 			const targetItem = items.find((i) => i.id === id);
 			commitPlan((prev) => {
 				const existing = prev.entries[id] ?? {
@@ -486,11 +515,15 @@ function ContractsPageContent() {
 				};
 			});
 		},
-		[commitPlan, items],
+		[commitPlan, items, isLocked],
 	);
 
 	const handleBulkToggleFiltered = useCallback(
 		(filteredIds: number[], select: boolean) => {
+			if (isLocked) {
+				toast.info("편집 잠금 상태입니다. 상단 잠금 해제 버튼을 눌러주세요.");
+				return;
+			}
 			commitPlan((prev) => {
 				const nextEntries = { ...prev.entries };
 				for (const id of filteredIds) {
@@ -505,7 +538,7 @@ function ContractsPageContent() {
 				return { ...prev, entries: nextEntries };
 			});
 		},
-		[commitPlan, items],
+		[commitPlan, items, isLocked],
 	);
 
 	// BOM 부품코드 -> 대체품 매핑 사전
@@ -694,14 +727,34 @@ function ContractsPageContent() {
 					})}
 				</nav>
 
-				{/* 우측: DB 저장 + 엑셀 다운로드 + 테마 토글 */}
+				{/* 우측: 잠금 토글 + DB 저장 + 엑셀 다운로드 + 테마 토글 */}
 				<div className="flex items-center gap-1.5 shrink-0">
 					<ThemeToggle />
 
 					<button
 						type="button"
+						onClick={handleToggleLock}
+						className={`h-8 px-2.5 xl:px-3 rounded-lg border text-xs font-bold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap ${
+							isLocked
+								? "bg-[#fef2f2] dark:bg-[#ef4444]/15 border-[#ef4444]/40 text-[#dc2626] dark:text-[#f87171]"
+								: "bg-[#f1f5f9] dark:bg-[#16161c] border-[#e2e8f0] dark:border-[#27272a] text-[#475569] dark:text-[#d4d4d8]"
+						}`}
+						title={
+							isLocked
+								? "편집 잠금 중 (클릭하여 해제)"
+								: "편집 가능 (클릭하여 잠금)"
+						}
+					>
+						{isLocked ? <Lock size={14} /> : <Unlock size={14} />}
+						<span className="hidden lg:inline">
+							{isLocked ? "잠금" : "해제됨"}
+						</span>
+					</button>
+
+					<button
+						type="button"
 						onClick={handleSaveToDb}
-						disabled={!plan || isSavingDb}
+						disabled={!plan || isSavingDb || isLocked}
 						className="h-8 px-2.5 xl:px-3 rounded-lg bg-[#f1f5f9] dark:bg-[#16161c] border border-[#10b981]/40 text-xs font-bold text-[#059669] dark:text-[#34d399] hover:bg-[#10b981]/10 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50"
 						title="현재 작업 내용을 Supabase DB에 저장"
 					>
@@ -863,12 +916,24 @@ function ContractsPageContent() {
 							onUpdateEntry={handleUpdateEntry}
 							onBulkToggleFiltered={handleBulkToggleFiltered}
 							onJumpToBomPart={handleJumpToBomPart}
-							onAddMasterItem={() =>
-								setMasterModalState({ open: true, item: null })
-							}
-							onEditMasterItem={(item) =>
-								setMasterModalState({ open: true, item })
-							}
+							onAddMasterItem={() => {
+								if (isLocked) {
+									toast.info(
+										"편집 잠금 상태입니다. 상단 잠금 해제 버튼을 눌러주세요.",
+									);
+									return;
+								}
+								setMasterModalState({ open: true, item: null });
+							}}
+							onEditMasterItem={(item) => {
+								if (isLocked) {
+									toast.info(
+										"편집 잠금 상태입니다. 상단 잠금 해제 버튼을 눌러주세요.",
+									);
+									return;
+								}
+								setMasterModalState({ open: true, item });
+							}}
 						/>
 					) : activeTab === "spec" ? (
 						<SpecTemplateTab />

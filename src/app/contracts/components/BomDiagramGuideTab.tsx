@@ -23,12 +23,21 @@ export default function BomDiagramGuideTab({
 	const [activeSectionId, setActiveSectionId] = useState<string>(
 		currentModel?.sections[0]?.id ?? "front",
 	);
+	const [selectedPartCode, setSelectedPartCode] = useState<string | null>(null);
+
+	const scrollToBomPart = (code: string) => {
+		setSelectedPartCode(code);
+		const el = document.getElementById(`bom-row-${code}`);
+		if (el) {
+			el.scrollIntoView({ behavior: "smooth", block: "center" });
+		}
+	};
 
 	useEffect(() => {
 		if (!currentModel) return;
 		if (highlightPartCode) {
 			const matchedSection = currentModel.sections.find((sec) =>
-				sec.callouts.some((c) =>
+				sec.callouts?.some((c) =>
 					(c.defaultPartCodes ?? []).includes(highlightPartCode),
 				),
 			);
@@ -92,13 +101,32 @@ export default function BomDiagramGuideTab({
 						</div>
 
 						<div className="relative flex min-h-80 flex-1 w-full items-center justify-center overflow-hidden rounded-xl border border-[#e2e8f0] dark:border-[#222228] bg-[#f8fafc] dark:bg-[#09090b] p-3">
-							<Image
-								src={currentSection.imageSrc}
-								alt={`${currentModel.label} - ${currentSection.title}`}
-								width={720}
-								height={540}
-								className="max-h-[460px] w-auto object-contain rounded-lg"
-							/>
+							<div className="relative inline-block">
+								<Image
+									src={currentSection.imageSrc}
+									alt={`${currentModel.label} - ${currentSection.title}`}
+									width={720}
+									height={540}
+									unoptimized
+									className="max-h-[460px] w-auto object-contain rounded-lg block"
+								/>
+								{(currentSection.callouts ?? []).map((c) => {
+									const pos = c as { x?: number; y?: number };
+									if (typeof pos.x !== "number" || typeof pos.y !== "number") {
+										return null;
+									}
+									return (
+										<span
+											key={`pin-${c.no}-${c.circle}`}
+											style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
+											title={`${c.no}. ${c.name}`}
+											className="absolute -translate-x-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#2563eb] text-sm font-bold leading-none text-white ring-2 ring-white shadow-md pointer-events-auto"
+										>
+											{c.no}
+										</span>
+									);
+								})}
+							</div>
 						</div>
 					</div>
 
@@ -108,13 +136,13 @@ export default function BomDiagramGuideTab({
 							<h2 className="text-sm font-bold text-[#0f172a] dark:text-white break-keep">
 								{currentSection.title} — 구성 부품 및 점검 포인트
 							</h2>
-							<span className="font-mono text-xs text-[#64748b] dark:text-[#a1a1aa]">
-								{currentSection.callouts.length}개 항목
+							<span className="shrink-0 whitespace-nowrap font-mono text-xs text-[#64748b] dark:text-[#a1a1aa]">
+								{(currentSection.callouts ?? []).length}개 항목
 							</span>
 						</div>
 
 						<div className="flex flex-col gap-2 max-h-[480px] overflow-y-auto pr-1">
-							{currentSection.callouts.map((c) => {
+							{(currentSection.callouts ?? []).map((c) => {
 								const isHighlighted =
 									highlightPartCode !== null &&
 									(c.defaultPartCodes ?? []).includes(highlightPartCode);
@@ -129,8 +157,8 @@ export default function BomDiagramGuideTab({
 									>
 										<div className="flex flex-wrap items-center justify-between gap-2">
 											<div className="flex items-center gap-2">
-												<span className="inline-flex items-center rounded-lg bg-[#2563eb] px-2 py-0.5 font-mono text-xs font-bold text-white">
-													{c.circle}
+												<span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#2563eb] text-xs font-bold leading-none text-white">
+													{c.no}
 												</span>
 												<span className="text-xs font-bold text-[#0f172a] dark:text-white break-keep">
 													{c.name}
@@ -138,18 +166,29 @@ export default function BomDiagramGuideTab({
 											</div>
 
 											<div className="flex flex-wrap gap-1">
-												{(c.defaultPartCodes ?? []).map((code) => (
-													<button
-														key={code}
-														type="button"
-														onClick={() => onJumpToProcurementPart(code)}
-														className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-[#06b6d4]/40 bg-[#06b6d4]/10 px-2.5 font-mono text-xs font-semibold text-[#0284c7] dark:text-[#38bdf8] hover:bg-[#06b6d4]/20"
-														title="구매·예산 산출 탭에서 이 부품코드 검색"
-													>
-														<span>{code}</span>
-														<ArrowRight size={11} />
-													</button>
-												))}
+												{(c.defaultPartCodes ?? []).map((code) => {
+													const matchedPart = currentModel.partsMaster.find(
+														(p) => p.partCode === code,
+													);
+													const displayLabel = matchedPart?.name || code;
+													return (
+														<button
+															key={code}
+															type="button"
+															onClick={() => scrollToBomPart(code)}
+															className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-semibold transition-colors ${
+																selectedPartCode === code
+																	? "border-[#2563eb] bg-[#2563eb] text-white"
+																	: "border-[#06b6d4]/40 bg-[#06b6d4]/10 text-[#0284c7] dark:text-[#38bdf8] hover:bg-[#06b6d4]/20"
+															}`}
+															title={`${code} — 아래 BOM 명세표에서 위치 보기`}
+														>
+															<span className="max-w-52 truncate">
+																{displayLabel}
+															</span>
+														</button>
+													);
+												})}
 											</div>
 										</div>
 
@@ -213,30 +252,30 @@ export default function BomDiagramGuideTab({
 								<th className="px-3.5 py-3 whitespace-nowrap text-center">
 									대당 소요량
 								</th>
-								<th className="px-3.5 py-3 whitespace-nowrap">
+								<th className="px-3.5 py-2.5 whitespace-nowrap">
 									장착 위치 · 교체주기 · 점검기준
 								</th>
-								<th className="px-3.5 py-3 whitespace-nowrap">
-									호환 대체품 규격 (예산절감 참고)
-								</th>
-								<th className="px-3.5 py-3 whitespace-nowrap text-right">
+								<th className="px-3.5 py-2.5 whitespace-nowrap text-right">
 									BOM 기준단가
 								</th>
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-[#e2e8f0] dark:divide-[#222228]/70">
 							{currentModel.partsMaster.map((part) => {
-								const isHighlighted = highlightPartCode === part.partCode;
+								const isHighlighted =
+									highlightPartCode === part.partCode ||
+									selectedPartCode === part.partCode;
 								return (
 									<tr
 										key={`${part.partCode}-${part.name}`}
+										id={`bom-row-${part.partCode}`}
 										className={`transition-colors ${
 											isHighlighted
 												? "bg-[#eff6ff] dark:bg-[#2563eb]/15"
 												: "hover:bg-[#f8fafc] dark:hover:bg-[#16161c]"
 										}`}
 									>
-										<td className="px-3.5 py-2.5 align-top whitespace-nowrap">
+										<td className="px-3.5 py-2 align-middle whitespace-nowrap">
 											{part.isAnnualStandard ? (
 												<span className="inline-flex items-center gap-1 rounded-lg bg-[#10b981]/15 border border-[#10b981]/30 px-2 py-0.5 text-[10px] font-semibold text-[#059669] dark:text-[#34d399]">
 													<CheckCircle2 size={11} />
@@ -249,37 +288,33 @@ export default function BomDiagramGuideTab({
 												</span>
 											)}
 										</td>
-										<td className="px-3.5 py-2.5 align-top whitespace-nowrap">
+										<td className="px-3.5 py-2 align-middle whitespace-nowrap">
 											<button
 												type="button"
 												onClick={() => onJumpToProcurementPart(part.partCode)}
-												className="inline-flex min-h-10 items-center gap-1 font-mono text-xs font-bold text-[#2563eb] dark:text-[#60a5fa] hover:underline"
+												className="inline-flex items-center gap-1 font-mono text-xs font-bold text-[#2563eb] dark:text-[#60a5fa] hover:underline"
 											>
 												<span>{part.partCode}</span>
 												<ArrowRight size={11} />
 											</button>
 										</td>
-										<td className="px-3.5 py-2.5 align-top font-bold text-[#0f172a] dark:text-white break-keep">
+										<td className="px-3.5 py-2 align-middle font-bold text-[#0f172a] dark:text-white break-keep">
 											{part.name}
 										</td>
-										<td className="px-3.5 py-2.5 align-top text-center font-mono font-semibold text-[#0f172a] dark:text-white whitespace-nowrap">
+										<td className="px-3.5 py-2 align-middle text-center font-mono font-semibold text-[#0f172a] dark:text-white whitespace-nowrap">
 											{part.qty} {part.unit}
 										</td>
-										<td className="px-3.5 py-2.5 align-top text-[#475569] dark:text-[#d4d4d8] break-keep">
-											{part.spec || "-"}
-										</td>
-										<td className="px-3.5 py-2.5 align-top break-keep">
-											{part.altPart ? (
-												<span className="inline-block rounded-lg bg-[#10b981]/10 border border-[#10b981]/30 px-2 py-0.5 text-[11px] font-medium text-[#059669] dark:text-[#34d399]">
-													{part.altPart}
-												</span>
-											) : (
-												<span className="text-[#94a3b8] dark:text-[#52525b]">
-													-
-												</span>
+										<td className="px-3.5 py-2 align-middle text-[#475569] dark:text-[#d4d4d8] break-keep">
+											<div>{part.spec || "-"}</div>
+											{part.altPart && (
+												<div className="mt-1">
+													<span className="inline-block rounded-md bg-[#10b981]/10 border border-[#10b981]/30 px-1.5 py-0.5 text-[10px] font-medium text-[#059669] dark:text-[#34d399]">
+														대체: {part.altPart}
+													</span>
+												</div>
 											)}
 										</td>
-										<td className="px-3.5 py-2.5 align-top text-right font-mono text-[#475569] dark:text-[#d4d4d8] whitespace-nowrap">
+										<td className="px-3.5 py-2 align-middle text-right font-mono text-[#475569] dark:text-[#d4d4d8] whitespace-nowrap">
 											{formatWon(part.unitPrice ?? null)}
 										</td>
 									</tr>

@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from "node:fs";
 import { NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 
@@ -36,16 +37,22 @@ export async function GET() {
 		);
 	}
 
-	const { data: blob, error } = await supabase.storage
-		.from(BUCKET)
-		.download("bom/bom_handover.json");
+	let rawText = "";
+	const localBomPath = "C:\\Users\\phatt\\Downloads\\bom_handover.json";
+	if (process.env.NODE_ENV === "development" && existsSync(localBomPath)) {
+		rawText = readFileSync(localBomPath, "utf8");
+	} else {
+		const { data: blob, error } = await supabase.storage
+			.from(BUCKET)
+			.download("bom/bom_handover.json");
 
-	if (error || !blob) {
-		return NextResponse.json({ bom: null, source: "missing" });
+		if (error || !blob) {
+			return NextResponse.json({ bom: null, source: "missing" });
+		}
+		rawText = await blob.text();
 	}
 
 	try {
-		const rawText = await blob.text();
 		const bomJson = JSON.parse(rawText) as Record<string, BomModelLike>;
 
 		// 도해 이미지 경로를 5분 만료 Signed URL로 치환
