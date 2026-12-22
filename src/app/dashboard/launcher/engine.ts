@@ -213,7 +213,7 @@ export const generateUnifiedLauncherScript = (defaultTab?: string): string => {
     let cancelRequested = false;
 
     // 탭별 전용 옵션 상태
-    const stoppageFilters = { includeG: true, includeD: true, includeE: true };
+    const stoppageFilters = { includeG: true, includeB: true, includeD: true, includeE: true };
     const smallOptions = {
         mode: (menuId === '10064' || curPath.includes('validData')) ? 'post' : 'pre',
         preTasks: { fiveMin: true, oilDay: true, chart: true },

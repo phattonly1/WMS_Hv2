@@ -75,7 +75,11 @@ export const LAUNCHER_TAB_PANELS_JS = `
                         <span style="font-size:12px;font-weight:900;color:#0e7490;">⚙️ 포함 코드:</span>
                         <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;">
                             <input type="checkbox" id="wms-chk-g" \${stoppageFilters.includeG ? 'checked' : ''} style="cursor:pointer;accent-color:#0891b2;">
-                            <span style="font-weight:700;color:#0e7490;">[G] 점검중</span>
+                            <span style="font-weight:700;color:#0e7490;">[G] 운전정지</span>
+                        </label>
+                        <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;">
+                            <input type="checkbox" id="wms-chk-b" \${stoppageFilters.includeB ? 'checked' : ''} style="cursor:pointer;accent-color:#0891b2;">
+                            <span style="font-weight:700;color:#0e7490;">[B] 점검·보수(13h+)</span>
                         </label>
                         <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;">
                             <input type="checkbox" id="wms-chk-d" \${stoppageFilters.includeD ? 'checked' : ''} style="cursor:pointer;accent-color:#0891b2;">
@@ -385,9 +389,11 @@ export const LAUNCHER_TAB_PANELS_JS = `
 
             if (diagSelectedTask === 'stoppage') {
                 const chkG = document.getElementById('wms-chk-g');
+                const chkB = document.getElementById('wms-chk-b');
                 const chkD = document.getElementById('wms-chk-d');
                 const chkE = document.getElementById('wms-chk-e');
                 if (chkG) chkG.onchange = e => stoppageFilters.includeG = e.target.checked;
+                if (chkB) chkB.onchange = e => stoppageFilters.includeB = e.target.checked;
                 if (chkD) chkD.onchange = e => stoppageFilters.includeD = e.target.checked;
                 if (chkE) chkE.onchange = e => stoppageFilters.includeE = e.target.checked;
             }

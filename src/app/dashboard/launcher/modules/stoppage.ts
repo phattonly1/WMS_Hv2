@@ -317,12 +317,14 @@ export const UNIFIED_STOPPAGE_JS = `
                 if (isUnreceived) effectiveCode = '미수신';
 
                 const isG = effectiveCode.startsWith('G');
+                const isB = effectiveCode.startsWith('B');
                 const isD = effectiveCode.startsWith('D') || effectiveCode === '미수신';
                 const isE = effectiveCode.startsWith('E');
 
                 let targetHit = false;
                 let eventCategory = '';
                 if (options.includeG && isG) { targetHit = true; eventCategory = '운전정지'; }
+                else if (options.includeB && isB) { targetHit = true; eventCategory = '점검·보수'; }
                 else if (options.includeD && isD) { targetHit = true; eventCategory = '미수신'; }
                 else if (options.includeE && isE) { targetHit = true; eventCategory = '정도보증'; }
 
@@ -403,8 +405,12 @@ export const UNIFIED_STOPPAGE_JS = `
         const bioKeywords = ['미생물 독성지수', '독성도[발광박테리아]', '독성지수[좌]', '독성지수[우]'];
 
         const validEvents = synchronizedEvents.filter(m => {
+            const isBCode = m.code.startsWith('B');
             const isUnreceivedOrD = m.code.startsWith('D') || m.code === '미수신';
             const isECode = m.code.startsWith('E');
+
+            // 0. B코드(점검·보수): 13시간(780분) 미만 제외
+            if (isBCode && (m.duration_min || 0) < 780) return false;
 
             // 1. D/미수신: 120분 미만 제외
             if (isUnreceivedOrD && (m.duration_min || 0) < 120) return false;
@@ -448,6 +454,7 @@ export const UNIFIED_STOPPAGE_JS = `
             const formattedItem = formatGroupedItems(sortedItems);
             let reasonStr = '';
             if (m.code.startsWith('G')) reasonStr = \`운전정지(\${m.code})\`;
+            else if (m.code.startsWith('B')) reasonStr = \`점검·보수(\${m.code})\`;
             else if (m.code === '미수신') reasonStr = '데이터 미수신';
             else if (m.code.startsWith('D')) reasonStr = \`미수신(\${m.code})\`;
             else if (m.code.startsWith('E')) {
@@ -469,7 +476,7 @@ export const UNIFIED_STOPPAGE_JS = `
         let currentTab = 'ALL'; // 기본 메인 페이지: 전체 통합 뷰
         let searchQuery = '';
 
-        const getStoppageList = () => results.filter(r => r.code.startsWith('G') || r.code === '미수신' || r.code.startsWith('D'));
+        const getStoppageList = () => results.filter(r => r.code.startsWith('G') || r.code.startsWith('B') || r.code === '미수신' || r.code.startsWith('D'));
         const getCalibrationList = () => results.filter(r => r.code.startsWith('E'));
 
         const totalStoppage = getStoppageList().length;

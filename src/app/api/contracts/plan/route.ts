@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
 	if (id === "price_master") {
 		const { data: blob, error: storageErr } = await supabase.storage
 			.from("contracts-private")
-			.download("price/consumables_master_unified.json");
+			.download("consumables_master_unified.json");
 
 		if (storageErr || !blob) {
 			return NextResponse.json(
@@ -120,7 +120,7 @@ export async function POST(request: NextRequest) {
 			);
 			const { error: uploadErr } = await supabase.storage
 				.from("contracts-private")
-				.upload("price/consumables_master_unified.json", jsonBytes, {
+				.upload("consumables_master_unified.json", jsonBytes, {
 					contentType: "application/json; charset=utf-8",
 					upsert: true,
 				});

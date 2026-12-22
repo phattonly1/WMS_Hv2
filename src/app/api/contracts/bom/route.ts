@@ -44,7 +44,7 @@ export async function GET() {
 	} else {
 		const { data: blob, error } = await supabase.storage
 			.from(BUCKET)
-			.download("bom/bom_handover.json");
+			.download("bom_handover.json");
 
 		if (error || !blob) {
 			return NextResponse.json({ bom: null, source: "missing" });
@@ -61,7 +61,7 @@ export async function GET() {
 			for (const sec of model.sections ?? []) {
 				if (typeof sec.imageSrc === "string" && sec.imageSrc.trim()) {
 					const filename = sec.imageSrc.split("/").pop();
-					if (filename) imgPaths.add(`bom/image/${filename}`);
+					if (filename) imgPaths.add(`image/${filename}`);
 				}
 			}
 		}
@@ -86,7 +86,7 @@ export async function GET() {
 			for (const sec of model.sections ?? []) {
 				if (typeof sec.imageSrc === "string" && sec.imageSrc.trim()) {
 					const filename = sec.imageSrc.split("/").pop();
-					const key = filename ? `bom/image/${filename}` : "";
+					const key = filename ? `image/${filename}` : "";
 					const signedUrl = signedMap.get(key);
 					if (signedUrl) {
 						sec.imageSrc = signedUrl;
