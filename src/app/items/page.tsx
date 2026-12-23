@@ -146,22 +146,16 @@ function ItemsContent() {
 	// 상위 카테고리 (제조사 목록 동적 생성)
 	const manufacturers = useMemo(() => {
 		const manufSet = new Set(
-			items.map((item) => {
-				const m = item.manufacturer || "기타";
-				return m === "기술과환경" ? "기타" : m;
-			}),
+			items.map((item) => item.manufacturer || "기타"),
 		);
 
-		const preferredOrder = ["백년기술", "시마즈", "코비", "YSI"];
+		const preferredOrder = ["백년기술", "시마즈", "코비", "YSI", "기술과환경"];
 		const existingManufs = Array.from(manufSet);
 		const sortedPreferred = preferredOrder.filter(
 			(p) => existingManufs.includes(p) || p === "시마즈",
 		);
 		const others = existingManufs
-			.filter(
-				(m) =>
-					!preferredOrder.includes(m) && m !== "기타" && m !== "기술과환경",
-			)
+			.filter((m) => !preferredOrder.includes(m) && m !== "기타")
 			.sort();
 
 		return [
@@ -181,8 +175,7 @@ function ItemsContent() {
 		const allDevices = new Set<string>();
 		items
 			.filter((item) => {
-				let m = item.manufacturer || "기타";
-				if (m === "기술과환경") m = "기타";
+				const m = item.manufacturer || "기타";
 				return m === filterManufacturer;
 			})
 			.forEach((item) => {
@@ -212,8 +205,7 @@ function ItemsContent() {
 			.toLowerCase()
 			.includes(searchTerm.toLowerCase());
 
-		let itemManuf = item.manufacturer || "기타";
-		if (itemManuf === "기술과환경") itemManuf = "기타";
+		const itemManuf = item.manufacturer || "기타";
 		const matchesManuf =
 			filterManufacturer === "ALL" || itemManuf === filterManufacturer;
 
